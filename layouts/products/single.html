@@ -1,0 +1,17 @@
+{{ define "main" }}
+<section class="container">
+  <h1>{{ .Title }}</h1>
+  <div class="grid" style="grid-template-columns: 1fr 1fr; gap:2rem; margin:2rem 0;">
+    <div>
+      {{ if .Params.image }}
+      <img src="{{ .Params.image }}" alt="{{ .Params.image_alt }}">
+      {{ end }}
+    </div>
+    <div>
+      {{ .Content }}
+      <p style="margin-top:1.5rem;"><a href="/contact" class="btn" style="background:#0056b3;color:white;padding:0.6rem 1rem;border-radius:4px;">Request a Quote</a></p>
+    </div>
+  </div>
+  <a href="/products">← Back to Products</a>
+</section>
+{{ end }}

@@ -1,0 +1,9 @@
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {{- $title := .Params.meta_title | default .Title | default .Site.Title -}}
+  {{- $desc := .Params.meta_description | default .Site.Params.description -}}
+  <title>{{ $title }}</title>
+  <meta name="description" content="{{ $desc }}">
+  <link rel="stylesheet" href="/css/main.css">
+</head>

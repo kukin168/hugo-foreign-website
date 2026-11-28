@@ -1,0 +1,48 @@
+backend:
+  name: git-gateway
+  branch: main
+
+media_folder: "static/images/uploads"
+public_folder: "/images/uploads"
+
+collections:
+  - name: "pages"
+    label: "Static Pages"
+    files:
+      - name: home
+        label: Home Page
+        file: "content/_index.md"
+        fields:
+          - {label: Title, name: title, widget: string}
+          - {label: Meta Title, name: meta_title, widget: string, required: false}
+          - {label: Meta Description, name: meta_description, widget: text, required: false}
+          - {label: Content, name: body, widget: markdown}
+      - name: about
+        label: About Us
+        file: "content/about/_index.md"
+        fields:
+          - {label: Title, name: title, widget: string}
+          - {label: Meta Title, name: meta_title, widget: string, required: false}
+          - {label: Meta Description, name: meta_description, widget: text, required: false}
+          - {label: Content, name: body, widget: markdown}
+      - name: contact
+        label: Contact Page
+        file: "content/contact/_index.md"
+        fields:
+          - {label: Title, name: title, widget: string}
+          - {label: Meta Title, name: meta_title, widget: string, required: false}
+          - {label: Meta Description, name: meta_description, widget: text, required: false}
+          - {label: Content, name: body, widget: markdown}
+
+  - name: products
+    label: Products
+    folder: "content/products"
+    create: true
+    slug: "{{slug}}"
+    fields:
+      - {label: Title, name: title, widget: string}
+      - {label: Meta Title, name: meta_title, widget: string, required: false}
+      - {label: Meta Description, name: meta_description, widget: text, required: false}
+      - {label: Product Image, name: image, widget: image, required: false}
+      - {label: Image ALT text (SEO), name: image_alt, widget: string, required: false}
+      - {label: Product Description, name: body, widget: markdown}

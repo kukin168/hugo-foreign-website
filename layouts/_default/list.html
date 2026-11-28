@@ -1,0 +1,19 @@
+{{ define "main" }}
+<section class="container">
+  <h1>{{ .Title }}</h1>
+  <div class="mt">{{ .Content }}</div>
+
+  <div class="grid mt">
+    {{ range .Pages }}
+    <div class="card">
+      {{ if .Params.image }}
+      <img src="{{ .Params.image }}" alt="{{ .Params.image_alt }}">
+      {{ end }}
+      <div class="card-body">
+        <h3><a href="{{ .Permalink }}">{{ .Title }}</a></h3>
+      </div>
+    </div>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
