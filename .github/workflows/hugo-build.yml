@@ -1,4 +1,4 @@
-name: KUKIN Hugo Build
+name: KUKIN Hugo Build and Staging Deploy
 
 on:
   push:
@@ -53,3 +53,98 @@ jobs:
           path: public/
           if-no-files-found: error
           retention-days: 7
+
+  deploy-staging:
+    name: Deploy to Hostinger Staging
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 15
+
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: kukin-hugo-public
+          path: public/
+
+      - name: Validate downloaded artifact
+        run: |
+          test -s public/index.html
+          test -s public/robots.txt
+          test ! -e public/cms
+          echo "Downloaded artifact validation passed."
+
+      - name: Configure SSH
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+
+          printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+          ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
+
+      - name: Prepare isolated staging directory
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_RELEASE="/home/${HOSTINGER_USER}/kukin-hugo-staging/releases/${GITHUB_SHA}"
+
+          ssh \
+            -i "$HOME/.ssh/id_ed25519" \
+            -p "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
+            "mkdir -p '${REMOTE_RELEASE}'"
+
+      - name: Upload Hugo files to staging
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_RELEASE="/home/${HOSTINGER_USER}/kukin-hugo-staging/releases/${GITHUB_SHA}"
+
+          rsync -avz --checksum \
+            -e "ssh -i $HOME/.ssh/id_ed25519 -p ${HOSTINGER_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            public/ \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}:${REMOTE_RELEASE}/"
+
+      - name: Verify remote staging files
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_RELEASE="/home/${HOSTINGER_USER}/kukin-hugo-staging/releases/${GITHUB_SHA}"
+
+          ssh \
+            -i "$HOME/.ssh/id_ed25519" \
+            -p "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
+            "test -s '${REMOTE_RELEASE}/index.html' && test -s '${REMOTE_RELEASE}/robots.txt' && test ! -e '${REMOTE_RELEASE}/cms' && echo 'Remote staging validation passed.'"
+
+      - name: Report staging deployment
+        run: |
+          echo "Staging deployment completed."
+          echo "Commit: ${GITHUB_SHA}"
+          echo "Target: /home/${{ secrets.HOSTINGER_USER }}/kukin-hugo-staging/releases/${GITHUB_SHA}"
