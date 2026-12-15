@@ -1,0 +1,23 @@
+baseURL = "https://www.happymannequin.com/"
+locale = "en-US"
+title = "KUKIN | Wooden Mannequins Manufacturer"
+enableRobotsTXT = false
+summaryLength = 35
+[pagination]
+  disableAliases = true
+  pagerSize = 16
+
+[params]
+  description = "KUKIN manufactures wooden mannequins, wooden shoe trees, wooden hangers and wooden crafts for global buyers."
+  defaultImage = "/images/kukin-logo.png"
+
+[outputs]
+  home = ["HTML"]
+
+[markup.goldmark.renderer]
+  unsafe = true
+
+[taxonomies]
+
+[params.wordpress]
+  apiBase = "https://www.happymannequin.com/cms/"

@@ -1,0 +1,19 @@
+{{ define "main" }}
+<section class="container contact-page">
+  <div class="contact-intro">
+    <h1><span data-lang-content="en">Contact Us</span><span data-lang-content="es" hidden>Contáctenos</span></h1>
+      <div data-lang-content="en"><p>Welcome global mannequin makers, bulk dealers, retailers, fashion designers, store display firms and apparel, footwear, jewelry &amp; headwear brands to discuss cooperation. Email your inquiry; we'll respond within 24 hours.</p></div>
+    <div data-lang-content="es" hidden><p>Invitamos a fabricantes de maniquíes globales, distribuidores mayoristas, minoristas, diseñadores de moda, empresas de exposición en tiendas y marcas de ropa, calzado, joyería y accesorios de cabeza a debatir colaboraciones. Envíe su consulta por correo electrónico; le responderemos en 24 horas.</p></div>
+    <p class="contact-details"><span data-lang-content="en">Location: Dongguan | Guangdong | China</span><span data-lang-content="es" hidden>Ubicación: Dongguan | Guangdong | China</span> <span>Email: <a href="mailto:kukin168@hotmail.com">kukin168@hotmail.com</a></span> <span>WhatsApp: <a href="https://wa.me/8613265233650">+86 13265233650</a></span></p>
+  </div>
+  <form name="contact" method="POST" data-netlify="true" class="contact-form" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="contact">
+    <p class="hidden" hidden><label>Do not fill this out: <input name="bot-field"></label></p>
+    <label for="cf-name" data-i18n="form_name">Name</label><input id="cf-name" type="text" name="name" autocomplete="name" required>
+    <label for="cf-email" data-i18n="form_email">Email</label><input id="cf-email" type="email" name="email" autocomplete="email" required>
+    <label for="cf-phone" data-i18n="form_phone">WhatsApp / Phone</label><input id="cf-phone" type="text" name="phone" autocomplete="tel">
+    <label for="cf-message" data-i18n="form_message">Message</label><textarea id="cf-message" name="message" required></textarea>
+    <button type="submit" class="banner-btn" data-i18n="request_quote">Request a Quote</button>
+  </form>
+</section>
+{{ end }}

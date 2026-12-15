@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "image": "/images/uploads/home-desc1.jpg",
+      "title": "Sustainable & Eco-Friendly Raw Materials",
+      "description": "We select premium timber and embrace sustainable manufacturing practices. We continuously optimize our production workflow to minimize waste, improve wood utilization, reduce carbon emissions and limit our environmental footprint.",
+      "title_es": "Materias Primas Sostenibles y Ecológicas",
+      "description_es": "Seleccionamos madera de primera calidad y aplicamos prácticas de fabricación sostenibles. Optimizamos continuamente nuestro flujo de producción para reducir residuos, mejorar el aprovechamiento de la madera, disminuir las emisiones de carbono y reducir nuestro impacto medioambiental."
+    },
+    {
+      "image": "/images/uploads/home-desc2.jpg",
+      "title": "CNC Smart Manufacturing · Precision Machining",
+      "description": "Our workshop is equipped with a full range of CNC machines to maintain consistent machining accuracy. We keep advancing toward smart manufacturing, delivering reliable custom products through standardized, high-precision fabrication.",
+      "title_es": "Fabricación Inteligente CNC · Mecanizado de Precisión",
+      "description_es": "Nuestro taller está equipado con una gama completa de máquinas CNC para mantener una precisión de mecanizado constante. Avanzamos continuamente hacia la fabricación inteligente, entregando productos personalizados fiables mediante una fabricación estandarizada de alta precisión."
+    },
+    {
+      "image": "/images/uploads/home-desc3.jpg",
+      "title": "Meticulous Finishing · Obsession with Details",
+      "description": "The pursuit of perfection is built into our craftsmanship, with zero tolerance for defects. Every member of our team brings years of industry experience and adheres to the same strict quality standards across all production stages. Drawing on refined aesthetic judgment and sharp attention to detail, we carefully craft every finished piece.",
+      "title_es": "Acabados Detallados · Obsesión por los Detalles",
+      "description_es": "La búsqueda de la perfección forma parte de nuestra artesanía, con tolerancia cero a los defectos. Todos los miembros de nuestro equipo cuentan con años de experiencia sectorial y cumplen los mismos estándares de calidad estrictos en todas las etapas de producción. Basándonos en un juicio estético refinado y una gran atención al detalle, elaboramos cuidadosamente cada pieza terminada."
+    },
+    {
+      "image": "/images/uploads/home-desc4.jpg",
+      "title": "End-to-End Quality Control · Assured Excellence",
+      "description": "We maintain a full inspection regime covering incoming materials, in-process checks and final outgoing audits, with 100% inspection of finished goods. Our rigorous quality protocols ensure every item meets high standards and consistently exceeds customer expectations. You are welcome to examine our products and inspect every fine detail — our quality and craftsmanship speak for themselves.",
+      "title_es": "Control de Calidad de Extremo a Extremo · Excelencia Garantizada",
+      "description_es": "Aplicamos un régimen completo de inspección que cubre materias primas, comprobaciones durante el proceso y auditorías finales de salida, con inspección del 100 % de los productos terminados. Nuestros protocolos de calidad rigurosos garantizan que cada artículo cumpla altos estándares y supere constantemente las expectativas del cliente. Le invitamos a examinar nuestros productos y revisar cada pequeño detalle: nuestra calidad y artesanía hablan por sí solas. ---"
+    }
+  ]
+}

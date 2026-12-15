@@ -1,0 +1,48 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{- $isWPProduct := .Params.wordpress_product | default false -}}
+{{- $title := .Params.meta_title | default .Title | default .Site.Title -}}
+{{- $titleES := .Params.meta_title_es | default $title -}}
+
+<title data-seo-title-en="{{ $title | htmlEscape }}" data-seo-title-es="{{ $titleES | htmlEscape }}">{{ $title }}</title>
+
+{{- $description := .Params.meta_description | default .Params.description | default .Site.Params.description -}}
+{{- $descriptionES := .Params.meta_description_es | default $description -}}
+
+<meta name="description" content="{{ $description | plainify | htmlEscape }}" data-seo-description-en="{{ $description | plainify | htmlEscape }}" data-seo-description-es="{{ $descriptionES | plainify | htmlEscape }}">
+
+<link rel="canonical" href="{{ .Permalink }}">
+<meta name="robots" content="index,follow">
+
+{{- with .Params.og_image }}
+<meta property="og:image" content="{{ . | absURL }}">
+{{- else }}
+  {{- with $.Params.image }}
+<meta property="og:image" content="{{ . | absURL }}">
+  {{- else }}
+<meta property="og:image" content="{{ $.Site.Params.defaultImage | absURL }}">
+  {{- end }}
+{{- end }}
+
+<meta property="og:title" content="{{ $title | htmlEscape }}" data-seo-title-en="{{ $title | htmlEscape }}" data-seo-title-es="{{ $titleES | htmlEscape }}">
+<meta property="og:description" content="{{ $description | plainify | htmlEscape }}" data-seo-description-en="{{ $description | plainify | htmlEscape }}" data-seo-description-es="{{ $descriptionES | plainify | htmlEscape }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:type" content="{{ if eq .Kind "home" }}website{{ else }}article{{ end }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ $title | htmlEscape }}" data-seo-title-en="{{ $title | htmlEscape }}" data-seo-title-es="{{ $titleES | htmlEscape }}">
+<meta name="twitter:description" content="{{ $description | plainify | htmlEscape }}" data-seo-description-en="{{ $description | plainify | htmlEscape }}" data-seo-description-es="{{ $descriptionES | plainify | htmlEscape }}">
+
+{{- with .Params.og_image }}
+<meta name="twitter:image" content="{{ . | absURL }}">
+{{- else }}
+  {{- with $.Params.image }}
+<meta name="twitter:image" content="{{ . | absURL }}">
+  {{- else }}
+<meta name="twitter:image" content="{{ $.Site.Params.defaultImage | absURL }}">
+  {{- end }}
+{{- end }}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+{{- $css := resources.Get "css/main.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
+<link rel="icon" href="/images/kukin-logo.png">

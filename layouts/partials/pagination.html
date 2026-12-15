@@ -1,0 +1,8 @@
+{{ with .Paginator }}
+<nav class="pagination" aria-label="Product pagination">
+  {{ if .HasPrev }}<a class="pagination-prev" href="{{ .Prev.URL }}" rel="prev">Previous</a>{{ else }}<span class="disabled">Previous</span>{{ end }}
+  {{ range .Pagers }}{{ if eq .PageNumber $.Paginator.PageNumber }}<span class="current" aria-current="page">{{ .PageNumber }}</span>{{ else }}<a href="{{ .URL }}">{{ .PageNumber }}</a>{{ end }}{{ end }}
+  {{ if .HasNext }}<a class="pagination-next" href="{{ .Next.URL }}" rel="next">Next</a>{{ else }}<span class="disabled">Next</span>{{ end }}
+  <form class="pagination-jump" data-base="{{ .URL }}" action="#" method="get"><label for="page-jump">Page</label><input id="page-jump" type="number" min="1" max="{{ .TotalPages }}" inputmode="numeric" required><button type="submit">Go</button><span>of {{ .TotalPages }}</span></form>
+</nav>
+{{ end }}

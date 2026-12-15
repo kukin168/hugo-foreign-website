@@ -1,0 +1,373 @@
+{{- /*
+  KUKIN WordPress/WooCommerce product adapter.
+  WordPress is the sole source of truth.
+  Fetch and validate the complete published product snapshot.
+  Any API failure must fail the Hugo build.
+*/ -}}
+
+{{- $apiBase := .Site.Params.wordpress.apiBase | default "https://www.happymannequin.com/cms/" -}}
+{{- $buildCacheKey := now.Format "20060102150405.000000000" -}}
+
+{{/* =========================================================
+     1. FETCH ALL PRODUCTS
+========================================================= */}}
+
+{{- $allProducts := slice -}}
+{{- $productFetchOK := true -}}
+{{- $productTotal := -1 -}}
+{{- $productTotalPages := -1 -}}
+
+{{- $productURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fproduct&per_page=100&page=1&_embed=1" $apiBase -}}
+{{- $productOptions := dict
+  "timeout" "60s"
+  "key" (printf "kukin-wp-products-%s-page-1" $buildCacheKey)
+  "responseHeaders" (slice "X-WP-Total" "X-WP-TotalPages")
+-}}
+
+{{- with try (resources.GetRemote $productURL $productOptions) -}}
+  {{- with .Err -}}
+    {{- errorf "KUKIN: Product API request failed: %s" . -}}
+    {{- $productFetchOK = false -}}
+  {{- else with .Value -}}
+    {{- if ne .Data.StatusCode 200 -}}
+      {{- errorf "KUKIN: Product API returned HTTP status %d." .Data.StatusCode -}}
+      {{- $productFetchOK = false -}}
+    {{- end -}}
+
+    {{- $batch := . | transform.Unmarshal -}}
+    {{- if reflect.IsSlice $batch -}}
+      {{- range $batch -}}
+        {{- $allProducts = $allProducts | append . -}}
+      {{- end -}}
+    {{- else -}}
+      {{- errorf "KUKIN: Product API response is not a JSON array." -}}
+      {{- $productFetchOK = false -}}
+    {{- end -}}
+{{- with index .Data.Headers "X-Wp-Total" -}}
+      {{- $productTotal = int (index . 0) -}}
+    {{- else -}}
+      {{- errorf "KUKIN: Product API did not provide X-WP-Total." -}}
+      {{- $productFetchOK = false -}}
+    {{- end -}}
+
+    {{- with index .Data.Headers "X-Wp-Totalpages" -}}
+      {{- $productTotalPages = int (index . 0) -}}
+    {{- else -}}
+      {{- errorf "KUKIN: Product API did not provide X-WP-TotalPages." -}}
+      {{- $productFetchOK = false -}}
+    {{- end -}}
+  {{- else -}}
+    {{- errorf "KUKIN: Product API returned an empty response: %s" $productURL -}}
+    {{- $productFetchOK = false -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and $productFetchOK (gt $productTotalPages 1) -}}
+  {{- range seq 2 $productTotalPages -}}
+    {{- $pageNumber := . -}}
+    {{- $pageURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fproduct&per_page=100&page=%d&_embed=1" $apiBase $pageNumber -}}
+    {{- $pageOptions := dict
+      "timeout" "60s"
+      "key" (printf "kukin-wp-products-%s-page-%d" $buildCacheKey .)
+    -}}
+
+    {{- with try (resources.GetRemote $pageURL $pageOptions) -}}
+      {{- with .Err -}}
+        {{- errorf "KUKIN: Product API page %d failed: %s" $pageNumber . -}}
+        {{- $productFetchOK = false -}}
+      {{- else with .Value -}}
+        {{- if ne .Data.StatusCode 200 -}}
+          {{- errorf "KUKIN: Product API page returned HTTP status %d." .Data.StatusCode -}}
+          {{- $productFetchOK = false -}}
+        {{- end -}}
+        {{- $batch := . | transform.Unmarshal -}}
+        {{- if reflect.IsSlice $batch -}}
+          {{- range $batch -}}
+            {{- $allProducts = $allProducts | append . -}}
+          {{- end -}}
+        {{- else -}}
+          {{- errorf "KUKIN: Product API page %d is not a JSON array." $pageNumber -}}
+          {{- $productFetchOK = false -}}
+        {{- end -}}
+      {{- else -}}
+        {{- errorf "KUKIN: Product API page %d returned an empty response." $pageNumber -}}
+        {{- $productFetchOK = false -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and $productFetchOK (ne (len $allProducts) $productTotal) -}}
+  {{- errorf "KUKIN: Product API pagination incomplete. Expected %d records but received %d." $productTotal (len $allProducts) -}}
+  {{- $productFetchOK = false -}}
+{{- end -}}
+
+{{- if not $productFetchOK -}}
+  {{- errorf "KUKIN: Product data validation failed. Hugo build must stop; do not deploy." -}}
+{{- end -}}
+
+{{/* =========================================================
+     2. FETCH ALL PRODUCT CATEGORIES
+========================================================= */}}
+
+{{- $allCategories := slice -}}
+{{- $categoryFetchOK := true -}}
+{{- $categoryTotal := -1 -}}
+{{- $categoryTotalPages := -1 -}}
+
+{{- $categoryURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fproduct_cat&per_page=100&page=1" $apiBase -}}
+{{- $categoryOptions := dict
+  "timeout" "60s"
+  "key" (printf "kukin-wp-categories-%s-page-1" $buildCacheKey)
+  "responseHeaders" (slice "X-WP-Total" "X-WP-TotalPages")
+-}}
+
+{{- with try (resources.GetRemote $categoryURL $categoryOptions) -}}
+  {{- with .Err -}}
+    {{- errorf "KUKIN: Product category API request failed: %s" . -}}
+    {{- $categoryFetchOK = false -}}
+  {{- else with .Value -}}
+    {{- if ne .Data.StatusCode 200 -}}
+      {{- errorf "KUKIN: Category API returned HTTP status %d." .Data.StatusCode -}}
+      {{- $categoryFetchOK = false -}}
+    {{- end -}}
+
+    {{- $batch := . | transform.Unmarshal -}}
+    {{- if reflect.IsSlice $batch -}}
+      {{- range $batch -}}
+        {{- $allCategories = $allCategories | append . -}}
+      {{- end -}}
+    {{- else -}}
+      {{- errorf "KUKIN: Category API response is not a JSON array." -}}
+      {{- $categoryFetchOK = false -}}
+    {{- end -}}
+{{- with index .Data.Headers "X-Wp-Total" -}}
+      {{- $categoryTotal = int (index . 0) -}}
+    {{- else -}}
+      {{- errorf "KUKIN: Category API did not provide X-WP-Total." -}}
+      {{- $categoryFetchOK = false -}}
+    {{- end -}}
+
+    {{- with index .Data.Headers "X-Wp-Totalpages" -}}
+      {{- $categoryTotalPages = int (index . 0) -}}
+    {{- else -}}
+      {{- errorf "KUKIN: Category API did not provide X-WP-TotalPages." -}}
+      {{- $categoryFetchOK = false -}}
+    {{- end -}}
+  {{- else -}}
+    {{- errorf "KUKIN: Category API returned an empty response: %s" $categoryURL -}}
+    {{- $categoryFetchOK = false -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and $categoryFetchOK (gt $categoryTotalPages 1) -}}
+  {{- range seq 2 $categoryTotalPages -}}
+    {{- $pageURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fproduct_cat&per_page=100&page=%d" $apiBase . -}}
+    {{- $pageOptions := dict
+      "timeout" "60s"
+      "key" (printf "kukin-wp-categories-%s-page-%d" $buildCacheKey .)
+    -}}
+
+    {{- with try (resources.GetRemote $pageURL $pageOptions) -}}
+      {{- with .Err -}}
+        {{- errorf "KUKIN: Category API page request failed: %s" . -}}
+        {{- $categoryFetchOK = false -}}
+      {{- else with .Value -}}
+        {{- if ne .Data.StatusCode 200 -}}
+          {{- errorf "KUKIN: Category API page returned HTTP status %d." .Data.StatusCode -}}
+          {{- $categoryFetchOK = false -}}
+        {{- end -}}
+        {{- $batch := . | transform.Unmarshal -}}
+        {{- if reflect.IsSlice $batch -}}
+          {{- range $batch -}}
+            {{- $allCategories = $allCategories | append . -}}
+          {{- end -}}
+        {{- else -}}
+          {{- errorf "KUKIN: Category API page is not a JSON array." -}}
+          {{- $categoryFetchOK = false -}}
+        {{- end -}}
+      {{- else -}}
+        {{- errorf "KUKIN: Category API page returned an empty response." -}}
+        {{- $categoryFetchOK = false -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and $categoryFetchOK (ne (len $allCategories) $categoryTotal) -}}
+  {{- errorf "KUKIN: Category pagination incomplete. Expected %d records but received %d." $categoryTotal (len $allCategories) -}}
+  {{- $categoryFetchOK = false -}}
+{{- end -}}
+
+{{- if or (not $categoryFetchOK) (eq (len $allCategories) 0) -}}
+  {{- errorf "KUKIN: Product categories are unavailable or incomplete. Hugo build must stop." -}}
+{{- end -}}
+
+{{/* Build a complete category ID lookup. */}}
+{{- $categoryMap := dict -}}
+{{- range $allCategories -}}
+  {{- $categoryMap = merge $categoryMap (dict (printf "%v" .id) .) -}}
+{{- end -}}
+
+{{/* =========================================================
+     3. CREATE PUBLISHED PRODUCT PAGES
+========================================================= */}}
+
+{{- if not $allProducts -}}
+  {{- warnf "KUKIN: WordPress returned zero products. This is a valid empty product catalogue; no local demo products will be published." -}}
+{{- end -}}
+
+{{- range $product := $allProducts -}}
+  {{- if and (eq $product.status "publish") $product.slug -}}
+
+    {{- $acf := $product.acf | default dict -}}
+    {{- $productTitle := $product.title.rendered | default "Untitled product" | transform.HTMLUnescape | plainify -}}
+
+    {{- $categorySlug := "" -}}
+    {{- $subcategorySlug := "" -}}
+    {{- $parentCategory := dict -}}
+    {{- $childCategory := dict -}}
+    {{- $hasParentCategory := false -}}
+    {{- $hasChildCategory := false -}}
+
+    {{- range $product.product_cat -}}
+      {{- $term := index $categoryMap (printf "%v" .) -}}
+      {{- if $term -}}
+        {{- if gt (int $term.parent) 0 -}}
+          {{- if not $hasChildCategory -}}
+            {{- $childCategory = $term -}}
+            {{- $hasChildCategory = true -}}
+            {{- $parentCategory = index $categoryMap (printf "%v" $term.parent) | default dict -}}
+            {{- if $parentCategory -}}
+              {{- $hasParentCategory = true -}}
+            {{- end -}}
+          {{- end -}}
+        {{- else if and (not $hasParentCategory) (not (in (slice "all-products" "uncategorized") $term.slug)) -}}
+          {{- $parentCategory = $term -}}
+          {{- $hasParentCategory = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- if $hasParentCategory -}}
+      {{- $categorySlug = $parentCategory.slug | default "" -}}
+    {{- end -}}
+    {{- if $hasChildCategory -}}
+      {{- $subcategorySlug = $childCategory.slug | default "" -}}
+    {{- end -}}
+
+    {{/* Featured image first, followed by gallery images. */}}
+    {{- $images := slice -}}
+    {{- $featuredURL := "" -}}
+
+    {{- with $product._embedded -}}
+      {{- with index . "wp:featuredmedia" -}}
+        {{- with index . 0 -}}
+          {{- $featuredURL = .source_url | default "" -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- if $featuredURL -}}
+      {{- $images = $images | append (dict "image" $featuredURL) -}}
+    {{- end -}}
+
+    {{- $mediaURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fmedia&parent=%d&per_page=100" $apiBase (int $product.id) -}}
+    {{- with try (resources.GetRemote $mediaURL (dict "timeout" "60s" "key" (printf "kukin-wp-media-%s-%d" $buildCacheKey (int $product.id)))) -}}
+      {{- with .Err -}}
+        {{- errorf "KUKIN: Could not retrieve gallery media for product ID %v: %s" $product.id . -}}
+      {{- else with .Value -}}
+        {{- if ne .Data.StatusCode 200 -}}
+          {{- errorf "KUKIN: Media API returned HTTP status %d for product ID %v." .Data.StatusCode $product.id -}}
+        {{- end -}}
+
+        {{- $mediaItems := . | transform.Unmarshal -}}
+        {{- if reflect.IsSlice $mediaItems -}}
+          {{- if not $featuredURL -}}
+            {{- range $mediaItems -}}
+              {{- if and (eq (int .id) (int $product.featured_media)) .source_url -}}
+                {{- $featuredURL = .source_url -}}
+                {{- $images = $images | append (dict "image" .source_url) -}}
+              {{- end -}}
+            {{- end -}}
+          {{- end -}}
+
+          {{- range $mediaItems -}}
+            {{- if and (ne (int .id) (int $product.featured_media)) .source_url -}}
+              {{- $images = $images | append (dict "image" .source_url) -}}
+            {{- end -}}
+          {{- end -}}
+        {{- else -}}
+          {{- errorf "KUKIN: Media API response is not a JSON array for product ID %v." $product.id -}}
+        {{- end -}}
+      {{- else -}}
+        {{- errorf "KUKIN: Media API returned an empty response for product ID %v." $product.id -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- if gt (len $images) 8 -}}
+      {{- $images = first 8 $images -}}
+    {{- end -}}
+
+    {{/* Preserve all existing bilingual product fields. */}}
+    {{- $shortEN := $acf.short_description_en | default "" -}}
+    {{- $shortES := $acf.short_description_es | default "" -}}
+    {{- $longEN := $acf.long_description_en | default "" -}}
+    {{- $longES := $acf.long_description_es | default "" -}}
+
+    {{- $descriptionEN := $product.content.rendered | default "" -}}
+    {{- if not (strings.TrimSpace (plainify $descriptionEN)) -}}
+      {{- $descriptionEN = "" -}}
+    {{- end -}}
+
+    {{- $descriptionES := $acf.product_description_es | default "" -}}
+    {{- if not (strings.TrimSpace (plainify $descriptionES)) -}}
+      {{- $descriptionES = "" -}}
+    {{- end -}}
+
+    {{- $imageAltEN := $acf.image_alt_en | default $productTitle -}}
+    {{- $imageAltES := $acf.image_alt_es | default ($acf.product_name_es | default $productTitle) -}}
+
+    {{- $image := "" -}}
+    {{- if gt (len $images) 0 -}}
+      {{- $image = (index $images 0).image -}}
+    {{- end -}}
+
+    {{- $params := dict
+      "wordpress_product" true
+      "wordpress_product_id" $product.id
+      "wordpress_slug" $product.slug
+      "product_name_es" ($acf.product_name_es | default "")
+      "short_description" $shortEN
+      "short_description_en" $shortEN
+      "short_description_es" $shortES
+      "long_description_en" $longEN
+      "long_description_es" $longES
+      "product_description_en" $descriptionEN
+      "product_description_es" $descriptionES
+      "image_alt" $imageAltEN
+      "image_alt_en" $imageAltEN
+      "image_alt_es" $imageAltES
+      "image" $image
+      "images" $images
+      "category" $categorySlug
+      "subcategory" $subcategorySlug
+      "meta_title" ($acf.meta_title_en | default $productTitle)
+      "meta_title_es" ($acf.meta_title_es | default ($acf.product_name_es | default $productTitle))
+      "meta_description" ($acf.meta_description_en | default ($shortEN | plainify))
+      "meta_description_es" ($acf.meta_description_es | default ($shortES | plainify))
+      "product_url" $product.slug
+    -}}
+
+    {{- $page := dict
+      "kind" "page"
+      "path" $product.slug
+      "title" $productTitle
+      "content" (dict "mediaType" "text/markdown" "value" "")
+      "params" $params
+    -}}
+
+    {{- $.AddPage $page -}}
+  {{- end -}}
+{{- end -}}
+

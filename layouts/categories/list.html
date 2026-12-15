@@ -1,0 +1,43 @@
+{{ define "main" }}
+{{ $parts := split (strings.TrimSuffix "/" .File.Dir) "/" }}
+{{ $slug := index $parts (sub (len $parts) 1) }}
+{{ $parentSlug := "" }}
+{{ if gt (len $parts) 2 }}{{ $parentSlug = index $parts (sub (len $parts) 2) }}{{ end }}
+<div class="container category-page section-space">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a><span>/</span>
+    <a href="/products/">Categories</a><span>/</span>
+    {{ if $parentSlug }}<a href="{{ printf "/categories/%s/" $parentSlug | relURL }}" data-i18n-en="{{ title (replace $parentSlug "-" " ") }}" data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower (title (replace $parentSlug "-" " "))) | default (title (replace $parentSlug "-" " ")) }}">{{ title (replace $parentSlug "-" " ") }}</a><span>/</span>{{ end }}
+    <span aria-current="page" data-i18n-en="{{ .Title }}" data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">{{ .Title }}</span>
+  </nav>
+  <header class="category-header">
+    <h1><span data-lang-content="en">{{ .Params.seo_heading | default .Title }}</span><span data-lang-content="es" hidden>{{ .Params.seo_heading_es | default (index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title) }}</span></h1>
+  </header>
+
+  {{ if .Sections }}
+  <nav class="sub-tag-wrap" aria-label="Product subcategories">
+    {{ range .Sections.ByWeight }}<a class="sub-tag" href="{{ .RelPermalink }}" data-i18n-en="{{ .Title }}" data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">{{ .Title }}</a>{{ end }}
+  </nav>
+  {{ end }}
+
+  {{ with .Params.description }}
+  <div class="category-desc"><span data-lang-content="en">{{ . | markdownify }}</span>{{ with $.Params.description_es }}<span data-lang-content="es" hidden>{{ . | markdownify }}</span>{{ end }}</div>
+  {{ end }}
+  {{ with .Content }}<div class="category-content content-width">{{ . }}</div>{{ end }}
+
+  {{ $apiProducts := where .Site.RegularPages "Params.wordpress_product" true }}
+  {{ $products := $apiProducts }}
+  {{ if $parentSlug }}
+    {{ $products = where $products "Params.category" $parentSlug }}
+    {{ $products = where $products "Params.subcategory" $slug }}
+  {{ else }}
+    {{ $products = where $products "Params.category" $slug }}
+  {{ end }}
+  {{ $pager := .Paginate $products.ByWeight 12 }}
+  <div class="product-grid product-grid-catalog">
+    {{ range $pager.Pages }}{{ partial "product-card.html" . }}{{ end }}
+  </div>
+  {{ if gt $pager.TotalPages 1 }}{{ partial "pagination.html" . }}{{ end }}
+  {{ if not $products }}<p class="empty-products">Products in this category will be added soon.</p>{{ end }}
+</div>
+{{ end }}

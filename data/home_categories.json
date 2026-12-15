@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "img": "/images/uploads/cat-mannequin.jpg",
+      "alt": "Wooden mannequin manufacturer",
+      "name": "Mannequins",
+      "link": "/categories/mannequins/"
+    },
+    {
+      "img": "/images/uploads/cat-shoe-trees.jpg",
+      "alt": "Wooden shoe trees manufacturer",
+      "name": "Shoe Trees",
+      "link": "/categories/shoe-trees/"
+    },
+    {
+      "img": "/images/uploads/cat-hangers.jpg",
+      "alt": "Wooden hangers manufacturer",
+      "name": "Hangers",
+      "link": "/categories/hangers/"
+    },
+    {
+      "img": "/images/uploads/cat-figurines.jpg",
+      "alt": "Wood crafts manufacturer",
+      "name": "Wood Crafts",
+      "link": "/categories/wood-crafts/"
+    }
+  ]
+}

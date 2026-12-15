@@ -1,0 +1,64 @@
+{
+  "items": [
+    {
+      "img": "/images/uploads/banner-1.jpg",
+      "alt": "KUKIN wooden mannequin and solid wood display prop manufacturing",
+      "title": "CNC Smart Manufacturing · Precision Machining",
+      "desc": "Equipped with full-range CNC machines and backed by refined craftsmanship for high-precision fabrication.",
+      "quick_link": {
+        "text": "About Our Factory",
+        "text_es": "Sobre nuestra fábrica",
+        "url": "/about/",
+        "hover": "View our factory information and facilities",
+        "alt": "About our factory"
+      },
+      "title_es": "Fabricación Inteligente CNC · Mecanizado de Precisión",
+      "desc_es": "Equipados con máquinas CNC completas y respaldados por una artesanía refinada para una fabricación de alta precisión."
+    },
+    {
+      "img": "/images/uploads/banner-2.jpg",
+      "alt": "Custom wooden display stand and OEM ODM manufacturing",
+      "title": "Flexible OEM & ODM Customization",
+      "desc": "Tailored manufacturing solutions to match your unique requirements. Low MOQ reduces risks for new market launches.",
+      "quick_link": {
+        "text": "Explore More Products",
+        "text_es": "Explorar más productos",
+        "url": "/categories/",
+        "hover": "Browse our product categories",
+        "alt": "Explore product categories"
+      },
+      "title_es": "Personalización Flexible OEM y ODM",
+      "desc_es": "Soluciones de fabricación a medida para cumplir sus requisitos únicos. Un MOQ bajo reduce los riesgos al lanzarse a nuevos mercados."
+    },
+    {
+      "img": "/images/uploads/banner-3.jpg",
+      "alt": "Handcrafted wooden crafts and solid wood products",
+      "title": "Relentless Pursuit of Perfection",
+      "desc": "Obsessed with details and quality, we strive for zero defects to exceed your expectations.",
+      "quick_link": {
+        "text": "Request A Quote",
+        "text_es": "Solicitar presupuesto",
+        "url": "/contact/",
+        "hover": "Request a quotation",
+        "alt": "Request a quote"
+      },
+      "title_es": "Búsqueda Incansable de la Perfección",
+      "desc_es": "Apasionados por los detalles y la calidad, buscamos cero defectos para superar sus expectativas."
+    },
+    {
+      "img": "/images/uploads/banner-4.jpg",
+      "alt": "Wooden display props for retail brands and stores",
+      "title": "End-to-End Quality Control for Consistent Excellence",
+      "desc": "Comprehensive inspection regime with 100% final product checks to uphold strict quality standards.",
+      "quick_link": {
+        "text": "Get In Touch",
+        "text_es": "Contáctenos",
+        "url": "/contact/",
+        "hover": "Contact our team",
+        "alt": "Get in touch"
+      },
+      "title_es": "Control de Calidad de Extremo a Extremo para una Excelencia Constante",
+      "desc_es": "Régimen de inspección integral con comprobaciones del 100 % de los productos finales para mantener estándares de calidad estrictos."
+    }
+  ]
+}

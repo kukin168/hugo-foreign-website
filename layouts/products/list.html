@@ -1,0 +1,33 @@
+{{ define "main" }}
+<div class="container catalog-page section-space">
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="/">Home</a><span>/</span><span aria-current="page">Categories</span>
+  </nav>
+  <header class="list-header">
+    <h1><span data-lang-content="en">{{ .Title | default "All Products" }}</span><span data-lang-content="es" hidden>Todos los productos</span></h1>
+    {{ with .Params.description }}<p class="category-desc">{{ . }}</p>{{ end }}
+  </header>
+  <nav class="catalog-category-nav" aria-label="All product categories">
+    <a class="filter-link active" href="/products/">All Products</a>
+    {{ $categories := (.Site.GetPage "/categories").Sections.ByWeight }}
+    {{ range $categories }}
+      <div class="catalog-category-group">
+        <a class="filter-link" href="{{ .RelPermalink }}" data-i18n-en="{{ .Title }}" data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">{{ .Title }}</a>
+        {{ if .Sections }}
+          <div class="catalog-subcategory-links">
+            {{ range .Sections.ByWeight }}<a href="{{ .RelPermalink }}" data-i18n-en="{{ .Title }}" data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">{{ .Title }}</a>{{ end }}
+          </div>
+        {{ end }}
+      </div>
+    {{ end }}
+  </nav>
+  {{ $apiProducts := where .Site.RegularPages "Params.wordpress_product" true }}
+  {{ $products := $apiProducts }}
+  {{ $pager := .Paginate $products.ByWeight 12 }}
+  <div class="product-grid product-grid-catalog">
+    {{ range $pager.Pages }}{{ partial "product-card.html" . }}{{ end }}
+  </div>
+  {{ if gt $pager.TotalPages 1 }}{{ partial "pagination.html" . }}{{ end }}
+  {{ if not $products }}<p class="empty-products">No WordPress products are available right now. Please check the WordPress REST API connection.</p>{{ end }}
+</div>
+{{ end }}

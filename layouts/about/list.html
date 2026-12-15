@@ -1,0 +1,23 @@
+{{ define "main" }}
+<section class="about-page">
+  <div class="fluid-section about-gallery about-gallery-square" aria-label="KUKIN factory and workshop">
+    {{ range seq 1 6 }}<div class="about-image-frame"><img src="{{ printf "/images/uploads/about-%d.jpg" . | relURL }}" alt="KUKIN factory workshop and wooden mannequin manufacturing facility, photo {{ . }}" loading="lazy"></div>{{ end }}
+  </div>
+  {{ range hugo.Data.about_text.sections }}
+  <section class="about-copy-band"><div class="container about-copy-inner">
+    <div data-lang-content="en">{{ if eq .en.heading "WHO WE ARE" }}<h1>{{ .en.heading }}</h1>{{ else }}<h2>{{ .en.heading }}</h2>{{ end }}{{ .en.body | markdownify }}</div>
+    <div data-lang-content="es" hidden>{{ if eq .en.heading "WHO WE ARE" }}<h1>{{ .es.heading }}</h1>{{ else }}<h2>{{ .es.heading }}</h2>{{ end }}{{ .es.body | markdownify }}</div>
+  </div></section>
+  {{ if eq .en.heading "WHO WE ARE" }}
+    <div class="fluid-section about-wide-image about-wide-image-800"><img src="/images/uploads/about-7.jpg" alt="KUKIN factory workshop" loading="lazy"></div>
+    <div class="fluid-section about-gallery about-gallery-standard">{{ range seq 8 13 }}<div class="about-image-frame"><img src="{{ printf "/images/uploads/about-%d.jpg" . | relURL }}" alt="KUKIN manufacturing process, photo {{ . }}" loading="lazy"></div>{{ end }}</div>
+  {{ else if eq .en.heading "Why Choose Us" }}
+    <div class="fluid-section about-wide-image about-wide-image-700"><img src="/images/uploads/about-14.jpg" alt="KUKIN production equipment" loading="lazy"></div>
+    <div class="fluid-section about-gallery about-gallery-standard">{{ range seq 15 20 }}<div class="about-image-frame"><img src="{{ printf "/images/uploads/about-%d.jpg" . | relURL }}" alt="KUKIN workshop production, photo {{ . }}" loading="lazy"></div>{{ end }}</div>
+  {{ else if eq .en.heading "How It Works" }}
+    <div class="fluid-section about-wide-image about-wide-image-800"><img src="/images/uploads/about-21.jpg" alt="KUKIN manufacturing line" loading="lazy"></div>
+    <div class="fluid-section about-gallery about-gallery-standard about-gallery-last">{{ range seq 22 27 }}<div class="about-image-frame"><img src="{{ printf "/images/uploads/about-%d.jpg" . | relURL }}" alt="KUKIN wooden product workshop, photo {{ . }}" loading="lazy"></div>{{ end }}</div>
+  {{ end }}
+  {{ end }}
+</section>
+{{ end }}

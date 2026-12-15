@@ -1,0 +1,29 @@
+﻿# Hugo generated output
+/public/
+/resources/
+
+# Hugo lock and local logs
+/.hugo_build.lock
+/hugo-debug.log
+
+# Local audit reports
+/meta-description-audit.csv
+/meta-title-audit.csv
+
+# Local backups - never publish or commit
+/backup-*/
+/backup*/
+/hugo-data-migration-backup*/
+/local-backups/
+
+# Product template backup and temporary files
+/content/products/_content.gotmpl.backup-*
+/content/products/_content.gotmpl.before-*
+/content/products/_content.gotmpl.new*
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+*.pem
+*.key
