@@ -1,0 +1,55 @@
+name: KUKIN Hugo Build
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kukin-hugo-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and Validate Hugo Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.170.1"
+          extended: false
+
+      - name: Verify Hugo version
+        run: hugo version
+
+      - name: Build website
+        env:
+          HUGO_ENVIRONMENT: production
+          HUGO_ENV: production
+        run: hugo --gc --minify --destination public
+
+      - name: Validate generated website
+        run: |
+          test -s public/index.html
+          test -s public/robots.txt
+          test ! -e public/cms
+          echo "Hugo build validation passed."
+          echo "Generated HTML files: $(find public -type f -name '*.html' | wc -l)"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kukin-hugo-public
+          path: public/
+          if-no-files-found: error
+          retention-days: 7
