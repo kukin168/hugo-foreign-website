@@ -274,7 +274,7 @@ jobs:
 
           REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
 
-          rsync -avz --checksum --delete --dry-run --itemize-changes \
+          rsync -avz --checksum --delete \
             --exclude='/cms/' \
             --exclude='/staging/' \
             --exclude='/.private/' \
