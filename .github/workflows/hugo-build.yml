@@ -77,6 +77,28 @@ jobs:
           test ! -e public/cms
           echo "Downloaded artifact validation passed."
 
+      - name: Configure staging-only index and SEO rules
+        run: |
+          set -euo pipefail
+
+          printf '%s\n' \
+            'User-agent: *' \
+            'Allow: /' \
+            > public/robots.txt
+
+          cat > public/.htaccess <<'EOF'
+          DirectoryIndex index.html
+          <IfModule mod_headers.c>
+            Header set X-Robots-Tag "noindex, nofollow"
+          </IfModule>
+          EOF
+
+          test -s public/index.html
+          test -s public/robots.txt
+          test -s public/.htaccess
+
+          echo "Staging-only index and SEO rules configured."
+
       - name: Configure SSH
         env:
           HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
@@ -95,7 +117,7 @@ jobs:
 
           ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
 
-      - name: Prepare isolated staging directory
+      - name: Prepare staging document root
         env:
           HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
           HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
@@ -103,7 +125,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          REMOTE_RELEASE="/home/${HOSTINGER_USER}/kukin-hugo-staging/releases/${GITHUB_SHA}"
+          REMOTE_STAGING="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html/staging"
 
           ssh \
             -i "$HOME/.ssh/id_ed25519" \
@@ -111,7 +133,9 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
-            "mkdir -p '${REMOTE_RELEASE}'"
+            "mkdir -p '${REMOTE_STAGING}'"
+
+          echo "Staging document root prepared."
 
       - name: Upload Hugo files to staging
         env:
@@ -121,12 +145,12 @@ jobs:
         run: |
           set -euo pipefail
 
-          REMOTE_RELEASE="/home/${HOSTINGER_USER}/kukin-hugo-staging/releases/${GITHUB_SHA}"
+          REMOTE_STAGING="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html/staging"
 
           rsync -avz --checksum \
             -e "ssh -i $HOME/.ssh/id_ed25519 -p ${HOSTINGER_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
             public/ \
-            "${HOSTINGER_USER}@${HOSTINGER_HOST}:${REMOTE_RELEASE}/"
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}:${REMOTE_STAGING}/"
 
       - name: Verify remote staging files
         env:
@@ -136,7 +160,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          REMOTE_RELEASE="/home/${HOSTINGER_USER}/kukin-hugo-staging/releases/${GITHUB_SHA}"
+          REMOTE_STAGING="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html/staging"
 
           ssh \
             -i "$HOME/.ssh/id_ed25519" \
@@ -144,10 +168,13 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
-            "test -s '${REMOTE_RELEASE}/index.html' && test -s '${REMOTE_RELEASE}/robots.txt' && test ! -e '${REMOTE_RELEASE}/cms' && echo 'Remote staging validation passed.'"
+            "test -s '${REMOTE_STAGING}/index.html' && test -s '${REMOTE_STAGING}/robots.txt' && test -s '${REMOTE_STAGING}/.htaccess' && test ! -e '${REMOTE_STAGING}/cms' && grep -q 'Allow: /' '${REMOTE_STAGING}/robots.txt' && echo 'Remote staging validation passed.'"
 
       - name: Report staging deployment
+        env:
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
         run: |
           echo "Staging deployment completed."
           echo "Commit: ${GITHUB_SHA}"
-          echo "Target: /home/${{ secrets.HOSTINGER_USER }}/kukin-hugo-staging/releases/${GITHUB_SHA}"
+          echo "Target: /home/${HOSTINGER_USER}/domains/happymannequin.com/public_html/staging"
+          echo "URL: https://staging.happymannequin.com/"
