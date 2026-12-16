@@ -4,7 +4,15 @@ on:
   push:
     branches:
       - main
+
   workflow_dispatch:
+    inputs:
+      deploy_production:
+        description: "Deploy the validated Hugo build to the production website"
+        required: true
+        type: boolean
+        default: false
+
   repository_dispatch:
     types:
       - wordpress_update
@@ -43,9 +51,11 @@ jobs:
 
       - name: Validate generated website
         run: |
+          set -euo pipefail
           test -s public/index.html
           test -s public/robots.txt
           test ! -e public/cms
+          test ! -e public/.htaccess
           echo "Hugo build validation passed."
           echo "Generated HTML files: $(find public -type f -name '*.html' | wc -l)"
 
@@ -72,6 +82,7 @@ jobs:
 
       - name: Validate downloaded artifact
         run: |
+          set -euo pipefail
           test -s public/index.html
           test -s public/robots.txt
           test ! -e public/cms
@@ -168,7 +179,12 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
-            "test -s '${REMOTE_STAGING}/index.html' && test -s '${REMOTE_STAGING}/robots.txt' && test -s '${REMOTE_STAGING}/.htaccess' && test ! -e '${REMOTE_STAGING}/cms' && grep -q 'Allow: /' '${REMOTE_STAGING}/robots.txt' && echo 'Remote staging validation passed.'"
+            "test -s '${REMOTE_STAGING}/index.html' &&
+             test -s '${REMOTE_STAGING}/robots.txt' &&
+             test -s '${REMOTE_STAGING}/.htaccess' &&
+             test ! -e '${REMOTE_STAGING}/cms' &&
+             grep -q 'Allow: /' '${REMOTE_STAGING}/robots.txt' &&
+             echo 'Remote staging validation passed.'"
 
       - name: Report staging deployment
         env:
@@ -178,3 +194,131 @@ jobs:
           echo "Commit: ${GITHUB_SHA}"
           echo "Target: /home/${HOSTINGER_USER}/domains/happymannequin.com/public_html/staging"
           echo "URL: https://staging.happymannequin.com/"
+
+  deploy-production:
+    name: Deploy to Hostinger Production
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_production == true
+    timeout-minutes: 20
+
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: kukin-hugo-public
+          path: public/
+
+      - name: Validate production artifact
+        run: |
+          set -euo pipefail
+
+          test -s public/index.html
+          test -s public/robots.txt
+          test ! -e public/cms
+          test ! -e public/.htaccess
+          test ! -e public/.well-known
+
+          echo "Production artifact validation passed."
+
+      - name: Configure SSH
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+
+          printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+          ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
+
+      - name: Verify production root and backup
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
+          REMOTE_BACKUP="/home/${HOSTINGER_USER}/backups/happymannequin-public_html-20261216.tar.gz"
+
+          ssh \
+            -i "$HOME/.ssh/id_ed25519" \
+            -p "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
+            "test -d '${REMOTE_ROOT}/cms' &&
+             test -d '${REMOTE_ROOT}/staging' &&
+             test -d '${REMOTE_ROOT}/.private' &&
+             test -f '${REMOTE_ROOT}/.htaccess' &&
+             test -f '${REMOTE_ROOT}/index.php' &&
+             test -s '${REMOTE_BACKUP}' &&
+             echo 'Production protection and backup checks passed.'"
+
+      - name: Deploy Hugo files to production
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
+
+          rsync -avz --checksum --delete \
+            --exclude='/cms/' \
+            --exclude='/staging/' \
+            --exclude='/.private/' \
+            --exclude='/.well-known/' \
+            --exclude='/.htaccess' \
+            --exclude='/index.php' \
+            -e "ssh -i $HOME/.ssh/id_ed25519 -p ${HOSTINGER_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            public/ \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}:${REMOTE_ROOT}/"
+
+      - name: Verify production deployment
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
+
+          ssh \
+            -i "$HOME/.ssh/id_ed25519" \
+            -p "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
+            "test -s '${REMOTE_ROOT}/index.html' &&
+             test -s '${REMOTE_ROOT}/robots.txt' &&
+             test -s '${REMOTE_ROOT}/sitemap.xml' &&
+             test -d '${REMOTE_ROOT}/cms' &&
+             test -d '${REMOTE_ROOT}/staging' &&
+             test -d '${REMOTE_ROOT}/.private' &&
+             test -f '${REMOTE_ROOT}/.htaccess' &&
+             test -f '${REMOTE_ROOT}/index.php' &&
+             test ! -e '${REMOTE_ROOT}/default.php' &&
+             test ! -e '${REMOTE_ROOT}/test.php' &&
+             test ! -d '${REMOTE_ROOT}/directory-index-test' &&
+             echo 'Production deployment validation passed.'"
+
+      - name: Report production deployment
+        env:
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          echo "Production deployment completed."
+          echo "Commit: ${GITHUB_SHA}"
+          echo "Target: /home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
+          echo "URL: https://www.happymannequin.com/"
