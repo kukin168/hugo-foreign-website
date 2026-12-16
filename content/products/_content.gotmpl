@@ -17,7 +17,7 @@
 {{- $productTotal := -1 -}}
 {{- $productTotalPages := -1 -}}
 
-{{- $productURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fproduct&per_page=100&page=1&_embed=1" $apiBase -}}
+{{- $productURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fproduct&per_page=100&page=1" $apiBase -}}
 {{- $productOptions := dict
   "timeout" "60s"
   "key" (printf "kukin-wp-products-%s-page-1" $buildCacheKey)
@@ -65,7 +65,7 @@
 {{- if and $productFetchOK (gt $productTotalPages 1) -}}
   {{- range seq 2 $productTotalPages -}}
     {{- $pageNumber := . -}}
-    {{- $pageURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fproduct&per_page=100&page=%d&_embed=1" $apiBase $pageNumber -}}
+    {{- $pageURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fproduct&per_page=100&page=%d" $apiBase $pageNumber -}}
     {{- $pageOptions := dict
       "timeout" "60s"
       "key" (printf "kukin-wp-products-%s-page-%d" $buildCacheKey .)
@@ -213,7 +213,7 @@
      3. CREATE PUBLISHED PRODUCT PAGES
 ========================================================= */}}
 
-{{- if not $allProducts -}}
+{{- if and $productFetchOK (eq $productTotal 0) (eq (len $allProducts) 0) -}}
   {{- warnf "KUKIN: WordPress returned zero products. This is a valid empty product catalogue; no local demo products will be published." -}}
 {{- end -}}
 
@@ -221,7 +221,8 @@
   {{- if and (eq $product.status "publish") $product.slug -}}
 
     {{- $acf := $product.acf | default dict -}}
-    {{- $productTitle := $product.title.rendered | default "Untitled product" | transform.HTMLUnescape | plainify -}}
+    {{- $productTitleEN := $product.title.rendered | default "Untitled product" | transform.HTMLUnescape | plainify -}}
+{{- $productTitleES := $acf.product_name_es | default $productTitleEN -}}
 
     {{- $categorySlug := "" -}}
     {{- $subcategorySlug := "" -}}
@@ -275,7 +276,7 @@
     {{- $mediaURL := printf "%s?rest_route=%%2Fwp%%2Fv2%%2Fmedia&parent=%d&per_page=100" $apiBase (int $product.id) -}}
     {{- with try (resources.GetRemote $mediaURL (dict "timeout" "60s" "key" (printf "kukin-wp-media-%s-%d" $buildCacheKey (int $product.id)))) -}}
       {{- with .Err -}}
-        {{- errorf "KUKIN: Could not retrieve gallery media for product ID %v: %s" $product.id . -}}
+        {{- errorf "KUKIN: Could not retrieve gallery media for product ID %v: %s. Hugo build must stop." $product.id . -}}
       {{- else with .Value -}}
         {{- if ne .Data.StatusCode 200 -}}
           {{- errorf "KUKIN: Media API returned HTTP status %d for product ID %v." .Data.StatusCode $product.id -}}
@@ -285,7 +286,7 @@
         {{- if reflect.IsSlice $mediaItems -}}
           {{- if not $featuredURL -}}
             {{- range $mediaItems -}}
-              {{- if and (eq (int .id) (int $product.featured_media)) .source_url -}}
+              {{- if and (eq (int .id) (int $product.featured_media)) (ne (.source_url | default "") "") -}}
                 {{- $featuredURL = .source_url -}}
                 {{- $images = $images | append (dict "image" .source_url) -}}
               {{- end -}}
@@ -293,7 +294,7 @@
           {{- end -}}
 
           {{- range $mediaItems -}}
-            {{- if and (ne (int .id) (int $product.featured_media)) .source_url -}}
+            {{- if and (ne (int .id) (int $product.featured_media)) (ne (.source_url | default "") "") -}}
               {{- $images = $images | append (dict "image" .source_url) -}}
             {{- end -}}
           {{- end -}}
@@ -304,6 +305,15 @@
         {{- errorf "KUKIN: Media API returned an empty response for product ID %v." $product.id -}}
       {{- end -}}
     {{- end -}}
+
+{{/* Validate that the declared featured image was actually retrieved. */}}
+{{- if and (gt (int $product.featured_media) 0) (not $featuredURL) -}}
+  {{- errorf "KUKIN: Featured image ID %v for product ID %v was not found in the Media API response. Hugo build must stop." $product.featured_media $product.id -}}
+{{- end -}}
+
+{{- if eq (len $images) 0 -}}
+  {{- errorf "KUKIN: Product ID %v has no usable images. Hugo build must stop." $product.id -}}
+{{- end -}}
 
     {{- if gt (len $images) 8 -}}
       {{- $images = first 8 $images -}}
@@ -325,8 +335,8 @@
       {{- $descriptionES = "" -}}
     {{- end -}}
 
-    {{- $imageAltEN := $acf.image_alt_en | default $productTitle -}}
-    {{- $imageAltES := $acf.image_alt_es | default ($acf.product_name_es | default $productTitle) -}}
+    {{- $imageAltEN := $acf.image_alt_en | default $productTitleEN -}}
+    {{- $imageAltES := $acf.image_alt_es | default $productTitleES -}}
 
     {{- $image := "" -}}
     {{- if gt (len $images) 0 -}}
@@ -352,22 +362,44 @@
       "images" $images
       "category" $categorySlug
       "subcategory" $subcategorySlug
-      "meta_title" ($acf.meta_title_en | default $productTitle)
-      "meta_title_es" ($acf.meta_title_es | default ($acf.product_name_es | default $productTitle))
+      "meta_title" ($acf.meta_title_en | default $productTitleEN)
+      "meta_title_es" ($acf.meta_title_es | default $productTitleES)
       "meta_description" ($acf.meta_description_en | default ($shortEN | plainify))
       "meta_description_es" ($acf.meta_description_es | default ($shortES | plainify))
       "product_url" $product.slug
     -}}
 
-    {{- $page := dict
+        {{/* Create the English product page. */}}
+    {{- $pageEN := dict
       "kind" "page"
       "path" $product.slug
-      "title" $productTitle
+      "title" $productTitleEN
       "content" (dict "mediaType" "text/markdown" "value" "")
       "params" $params
+      "sites" (dict
+        "matrix" (dict
+          "languages" "en"
+        )
+      )
     -}}
 
-    {{- $.AddPage $page -}}
+    {{- $.AddPage $pageEN -}}
+
+    {{/* Create the Spanish product page. */}}
+    {{- $pageES := dict
+      "kind" "page"
+      "path" $product.slug
+      "title" $productTitleES
+      "content" (dict "mediaType" "text/markdown" "value" "")
+      "params" $params
+      "sites" (dict
+        "matrix" (dict
+          "languages" "es"
+        )
+      )
+    -}}
+
+    {{- $.AddPage $pageES -}}
   {{- end -}}
 {{- end -}}
 

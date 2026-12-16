@@ -1,25 +1,64 @@
+
 {{- $slides := hugo.Data.banner.items -}}
 {{- if $slides }}
 <section class="banner-slider" aria-label="Promotional banner">
   <div class="slider-wrap">
     {{- range $i, $slide := $slides }}
     <article class="slide-item{{ if eq $i 0 }} active{{ end }}" aria-hidden="{{ if eq $i 0 }}false{{ else }}true{{ end }}">
-      <img src="{{ $slide.img | safeURL }}" alt="{{ $slide.alt | default $slide.title }}" {{ if eq $i 0 }}fetchpriority="high" loading="eager"{{ else }}loading="lazy"{{ end }}>
+      <img
+        src="{{ $slide.img | safeURL }}"
+        alt="{{ $slide.alt | default $slide.title }}"
+        {{ if eq $i 0 }}fetchpriority="high" loading="eager"{{ else }}loading="lazy"{{ end }}>
+
       <div class="slide-text">
-        <div data-lang-content="en">{{ with $slide.title }}<h2>{{ . }}</h2>{{ end }}{{ with $slide.desc }}<p>{{ . }}</p>{{ end }}</div>
-        <div data-lang-content="es" hidden>{{ with $slide.title_es }}<h2>{{ . }}</h2>{{ end }}{{ with $slide.desc_es }}<p>{{ . }}</p>{{ end }}</div>
+        <div data-lang-content="en">
+          {{ with $slide.title }}<h2>{{ . }}</h2>{{ end }}
+          {{ with $slide.desc }}<p>{{ . }}</p>{{ end }}
+        </div>
+
+        <div data-lang-content="es" hidden>
+          {{ with $slide.title_es }}<h2>{{ . }}</h2>{{ end }}
+          {{ with $slide.desc_es }}<p>{{ . }}</p>{{ end }}
+        </div>
+
         {{ with $slide.quick_link }}
-        <a class="banner-quick-link" href="{{ .url | relURL }}" title="{{ .hover }}" aria-label="{{ .text }}. {{ .hover }}. {{ .alt }}"><span data-i18n-en="{{ .text }}" data-i18n-es="{{ .text_es | default .text }}">{{ .text }}</span></a>
+          {{- $quickURL := .url | relLangURL -}}
+          {{- $quickText := .text -}}
+          {{- $quickHover := .hover -}}
+          {{- $quickAlt := .alt -}}
+
+          {{- if eq $.Site.Language.Lang "es" -}}
+            {{- $quickText = .text_es | default .text -}}
+            {{- $quickHover = .hover_es | default .hover -}}
+            {{- $quickAlt = .alt_es | default .alt -}}
+          {{- end -}}
+
+          <a
+            class="banner-quick-link"
+            href="{{ $quickURL }}"
+            title="{{ $quickHover }}"
+            aria-label="{{ $quickText }}. {{ $quickHover }}. {{ $quickAlt }}">
+            <span
+              data-i18n-en="{{ .text }}"
+              data-i18n-es="{{ .text_es | default .text }}">{{ .text }}</span>
+          </a>
         {{ end }}
       </div>
     </article>
     {{- end }}
+
     {{ if gt (len $slides) 1 }}
     <button class="slider-arrow prev" type="button" aria-label="Previous banner">‹</button>
     <button class="slider-arrow next" type="button" aria-label="Next banner">›</button>
+
     <div class="slider-dots" aria-label="Choose banner">
       {{- range $i, $slide := $slides }}
-      <button class="dot{{ if eq $i 0 }} active{{ end }}" type="button" aria-label="Show banner {{ add $i 1 }}" aria-current="{{ if eq $i 0 }}true{{ else }}false{{ end }}"></button>
+      <button
+        class="dot{{ if eq $i 0 }} active{{ end }}"
+        type="button"
+        aria-label="Show banner {{ add $i 1 }}"
+        aria-current="{{ if eq $i 0 }}true{{ else }}false{{ end }}">
+      </button>
       {{- end }}
     </div>
     {{ end }}

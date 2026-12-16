@@ -1,18 +1,48 @@
+
+{{- $isSpanish := eq .Site.Language.Lang "es" -}}
+
 {{- $image := .Params.image -}}
-{{- $altEN := .Params.image_alt_en | default .Params.image_alt | default .Title -}}
-{{- $altES := .Params.image_alt_es | default .Params.product_name_es | default .Title -}}
+
+{{- $productName := .Title -}}
+{{- $alt := .Params.image_alt_en | default .Params.image_alt | default .Title -}}
+{{- $description := .Params.short_description_en | default .Params.short_description -}}
+
+{{- if $isSpanish -}}
+  {{- $productName = .Params.product_name_es | default .Title -}}
+  {{- $alt = .Params.image_alt_es | default $productName -}}
+  {{- $description = .Params.short_description_es | default "" -}}
+{{- end -}}
+
 {{- with .Params.images -}}
   {{- if gt (len .) 0 -}}
     {{- $firstImage := index . 0 -}}
     {{- $image = $firstImage.image -}}
   {{- end -}}
 {{- end -}}
-<a href="{{ .RelPermalink }}" class="product-card" data-category="{{ .Params.category | urlize }}" data-subcategory="{{ .Params.subcategory | urlize }}">
+
+<a
+  href="{{ .RelPermalink }}"
+  class="product-card"
+  data-category="{{ .Params.category | urlize }}"
+  data-subcategory="{{ .Params.subcategory | urlize }}">
+
   <div class="product-img-wrap">
-    {{ with $image }}<img src="{{ . | safeURL }}" alt="{{ $altEN }}" data-alt-en="{{ $altEN }}" data-alt-es="{{ $altES }}" class="product-thumb" loading="lazy">{{ end }}
+    {{ with $image }}
+      <img
+        src="{{ . | safeURL }}"
+        alt="{{ $alt }}"
+        class="product-thumb"
+        loading="lazy">
+    {{ end }}
   </div>
+
   <div class="product-card-body">
-    <h3 class="product-title"><span data-lang-content="en">{{ .Title }}</span>{{ with .Params.product_name_es }}<span data-lang-content="es" hidden>{{ . }}</span>{{ end }}</h3>
-    {{ if or .Params.short_description_en .Params.short_description }}<p class="product-card-desc"><span data-lang-content="en">{{ .Params.short_description_en | default .Params.short_description }}</span>{{ with .Params.short_description_es }}<span data-lang-content="es" hidden>{{ . }}</span>{{ end }}</p>{{ end }}
+
+    <h3 class="product-title">{{ $productName }}</h3>
+
+    {{ with $description }}
+      <p class="product-card-desc">{{ . | plainify }}</p>
+    {{ end }}
+
   </div>
 </a>

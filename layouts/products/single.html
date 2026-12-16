@@ -1,83 +1,213 @@
+
 {{ define "main" }}
+
+{{ $isSpanish := eq .Site.Language.Lang "es" }}
+
 {{ $cat := .Params.category | default "" }}
+{{ $subcategory := .Params.subcategory | default "" }}
+
 {{ $catPage := false }}
-{{ if $cat }}{{ $catPage = .Site.GetPage (printf "/categories/%s" $cat) }}{{ end }}
+{{ $subcategoryPage := false }}
+
+{{ if $cat }}
+  {{ $catPage = .Site.GetPage (printf "/categories/%s" $cat) }}
+{{ end }}
+
+{{ if and $cat $subcategory }}
+  {{ $subcategoryPage = .Site.GetPage (printf "/categories/%s/%s" $cat $subcategory) }}
+{{ end }}
+
 {{ $images := .Params.images }}
+
+{{ $productName := .Title }}
+
 {{ $altEN := .Params.image_alt_en | default .Params.image_alt | default .Title }}
-{{ $altES := .Params.image_alt_es | default .Params.product_name_es | default .Title }}
+{{ $altES := .Params.image_alt_es | default (.Params.product_name_es | default .Title) }}
+
+{{ $alt := $altEN }}
+
+{{ $shortDescription := .Params.short_description_en | default .Params.short_description }}
+{{ $longDescription := .Params.long_description_en | default "" }}
+{{ $productDescription := .Params.product_description_en | default .Content }}
+
+{{ if $isSpanish }}
+  {{ $productName = .Params.product_name_es | default .Title }}
+  {{ $alt = $altES }}
+  {{ $shortDescription = .Params.short_description_es | default "" }}
+  {{ $longDescription = .Params.long_description_es | default "" }}
+  {{ $productDescription = .Params.product_description_es | default "" }}
+{{ end }}
+
 <section class="container product-detail-page section-space">
+
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Home</a><span>/</span>
-    <a href="/products/">Categories</a><span>/</span>
-    {{ with $catPage }}<a href="{{ .RelPermalink }}">{{ .Title }}</a><span>/</span>{{ end }}
-    <span aria-current="page"><span data-lang-content="en">{{ .Title }}</span>{{ with .Params.product_name_es }}<span data-lang-content="es" hidden>{{ . }}</span>{{ end }}</span>
+    <a href="{{ "/" | relLangURL }}">{{ if $isSpanish }}Inicio{{ else }}Home{{ end }}</a>
+    <span>/</span>
+    <a href="{{ "/products/" | relLangURL }}">{{ if $isSpanish }}Productos{{ else }}Products{{ end }}</a>
+    <span>/</span>
+    {{ with $catPage }}
+      <a href="{{ .RelPermalink }}">{{ .LinkTitle | default .Title }}</a>
+      <span>/</span>
+    {{ end }}
+
+    {{ with $subcategoryPage }}
+      <a href="{{ .RelPermalink }}">{{ .LinkTitle | default .Title }}</a>
+      <span>/</span>
+    {{ end }}
+
+    <span aria-current="page">{{ $productName }}</span>
   </nav>
+
   <div class="single-grid">
+
     <div class="single-gallery" data-product-gallery>
+
       {{ $mainImage := "" }}
+
       {{ if gt (len $images) 0 }}
         {{ $mainImage = (index $images 0).image }}
       {{ else }}
         {{ $mainImage = .Params.image }}
       {{ end }}
+
       {{ if $mainImage }}
         <div class="product-main-image" data-zoom-container>
-          <img class="product-main-image-element" src="{{ $mainImage | safeURL }}" alt="{{ $altEN }}" data-alt-en="{{ $altEN }}" data-alt-es="{{ $altES }}" fetchpriority="high">
-          <span class="product-zoom-hint" aria-hidden="true">Move to zoom</span>
+          <img
+            class="product-main-image-element"
+            src="{{ $mainImage | safeURL }}"
+            alt="{{ $alt }}"
+            fetchpriority="high">
+          <span class="product-zoom-hint" aria-hidden="true">
+            {{ if $isSpanish }}Mueva el cursor para ampliar{{ else }}Move to zoom{{ end }}
+          </span>
         </div>
       {{ end }}
+
       {{ if gt (len $images) 1 }}
-        <div class="product-thumbnails" role="group" aria-label="Product images">
+        <div class="product-thumbnails" role="group" aria-label="{{ if $isSpanish }}Imágenes del producto{{ else }}Product images{{ end }}">
+
           {{ range $index, $item := $images }}
-            <button type="button" class="product-thumbnail{{ if eq $index 0 }} is-active{{ end }}" data-gallery-src="{{ $item.image | safeURL }}" data-alt-en="{{ $altEN }}" data-alt-es="{{ $altES }}" aria-label="Show product image {{ add $index 1 }}" aria-pressed="{{ if eq $index 0 }}true{{ else }}false{{ end }}">
-              <img src="{{ $item.image | safeURL }}" alt="" loading="lazy">
+         <button
+             type="button"
+             class="product-thumbnail{{ if eq $index 0 }} is-active{{ end }}"
+             data-gallery-src="{{ $item.image | safeURL }}"
+             data-alt-en="{{ $altEN }}"
+             data-alt-es="{{ $altES }}"
+             aria-label="{{ if $isSpanish }}Mostrar imagen del producto{{ else }}Show product image{{ end }} {{ add $index 1 }}"
+             aria-pressed="{{ if eq $index 0 }}true{{ else }}false{{ end }}">
+
+              <img
+                src="{{ $item.image | safeURL }}"
+                alt="{{ $alt }}"
+                loading="lazy">
             </button>
           {{ end }}
+
         </div>
       {{ end }}
+
     </div>
+
     <div class="single-info">
-      <h1><span data-lang-content="en">{{ .Title }}</span>{{ with .Params.product_name_es }}<span data-lang-content="es" hidden>{{ . }}</span>{{ end }}</h1>
-      {{ with $catPage }}<a class="cat-tag" href="{{ .RelPermalink }}" data-i18n-en="{{ .Title }}" data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">{{ .Title }}</a>{{ end }}
-      {{ if or .Params.short_description_en .Params.short_description }}<p class="product-lead"><span data-lang-content="en">{{ .Params.short_description_en | default .Params.short_description }}</span>{{ with .Params.short_description_es }}<span data-lang-content="es" hidden>{{ . }}</span>{{ end }}</p>{{ end }}
 
-      {{ if or .Params.long_description_en .Params.long_description_es }}
-      <div class="product-long-description">
-        {{ with .Params.long_description_en }}<div data-lang-content="en">{{ . | safeHTML }}</div>{{ end }}
-        {{ with .Params.long_description_es }}<div data-lang-content="es" hidden>{{ . | safeHTML }}</div>{{ end }}
-      </div>
+      <h1>{{ $productName }}</h1>
+
+      {{ with $catPage }}
+        <a class="cat-tag" href="{{ .RelPermalink }}">
+          {{ .Title }}
+        </a>
       {{ end }}
 
-      {{ if or .Params.product_description_en .Params.product_description_es .Content }}
-      <section class="single-content product-specifications">
-        <h2><span data-lang-content="en">Product Specifications</span><span data-lang-content="es" hidden>Especificaciones del producto</span></h2>
-        {{ if or .Params.product_description_en .Content }}<div data-lang-content="en">{{ .Params.product_description_en | default .Content | safeHTML }}</div>{{ end }}
-        {{ with .Params.product_description_es }}<div data-lang-content="es" hidden>{{ . | safeHTML }}</div>{{ end }}
-      </section>
+      {{ with $shortDescription }}
+        <p class="product-lead">{{ . | safeHTML }}</p>
       {{ end }}
-      <a href="/contact/" class="banner-btn" data-i18n="request_quote">Request a Quote</a>
-      <p class="back-link"><a href="/products/" data-i18n="back_to_products">Back to Products</a></p>
+
+      {{ with $longDescription }}
+        <div class="product-long-description">
+          {{ . | safeHTML }}
+        </div>
+      {{ end }}
+
+      {{ with $productDescription }}
+        <section class="single-content product-specifications">
+          <h2>
+            {{ if $isSpanish }}Especificaciones del producto{{ else }}Product Specifications{{ end }}
+          </h2>
+          <div>{{ . | safeHTML }}</div>
+        </section>
+      {{ end }}
+
+      <a href="{{ "/contact/" | relLangURL }}" class="banner-btn">
+        {{ if $isSpanish }}Solicitar presupuesto{{ else }}Request a Quote{{ end }}
+      </a>
+
+      <p class="back-link">
+        <a href="{{ "/products/" | relLangURL }}">
+          {{ if $isSpanish }}Volver a productos{{ else }}Back to Products{{ end }}
+        </a>
+      </p>
+
     </div>
   </div>
 
   {{ $apiProducts := where .Site.RegularPages "Params.wordpress_product" true }}
   {{ $related := $apiProducts }}
-  {{ if $cat }}{{ $related = where $related "Params.category" $cat }}{{ end }}
-  {{ $related = where $related "Permalink" "ne" .Permalink }}
-  {{ if $related }}
-  <section class="related-products">
-    <h2>Related Products</h2>
-    <div class="product-grid product-grid-related">
-      {{ range first 3 $related.ByWeight }}{{ partial "product-card.html" . }}{{ end }}
-    </div>
-  </section>
+
+  {{ if $cat }}
+    {{ $related = where $related "Params.category" $cat }}
   {{ end }}
+
+  {{ $related = where $related "Permalink" "ne" .Permalink }}
+
+  {{ if $related }}
+    <section class="related-products">
+
+      <h2>
+        {{ if $isSpanish }}Productos relacionados{{ else }}Related Products{{ end }}
+      </h2>
+
+      <div class="product-grid product-grid-related">
+        {{ range first 3 $related.ByWeight }}
+          {{ partial "product-card.html" . }}
+        {{ end }}
+      </div>
+
+    </section>
+  {{ end }}
+
 </section>
+
 {{ $desc := .Params.meta_description | default (.Params.short_description_en | default (.Summary | plainify)) }}
+
+{{ if $isSpanish }}
+  {{ $desc = .Params.meta_description_es | default .Params.short_description_es | default .Params.product_name_es | default .Title }}
+{{ end }}
+
 {{ $imageList := slice }}
-{{ range $images }}{{ $imageList = $imageList | append (.image | absURL) }}{{ end }}
-{{ if not $imageList }}{{ with .Params.image }}{{ $imageList = slice (. | absURL) }}{{ end }}{{ end }}
-{{ $prod := dict "@context" "https://schema.org" "@type" "Product" "name" .Title "url" .Permalink "description" $desc "brand" (dict "@type" "Brand" "name" "KUKIN") }}
-{{ with $imageList }}{{ $prod = merge $prod (dict "image" .) }}{{ end }}
+
+{{ range $images }}
+  {{ $imageList = $imageList | append (.image | absURL) }}
+{{ end }}
+
+{{ if not $imageList }}
+  {{ with .Params.image }}
+    {{ $imageList = slice (. | absURL) }}
+  {{ end }}
+{{ end }}
+
+{{ $prod := dict
+  "@context" "https://schema.org"
+  "@type" "Product"
+  "name" $productName
+  "url" .Permalink
+  "description" $desc
+  "brand" (dict "@type" "Brand" "name" "KUKIN")
+}}
+
+{{ with $imageList }}
+  {{ $prod = merge $prod (dict "image" .) }}
+{{ end }}
+
 <script type="application/ld+json">{{ $prod | jsonify | safeJS }}</script>
+
 {{ end }}

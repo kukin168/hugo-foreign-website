@@ -1,21 +1,191 @@
+
 (function () {
   "use strict";
-  var dict={en:{nav_home:"Home",nav_about:"About Us",nav_categories:"Categories",nav_contact:"Contact",footer_terms:"Terms",footer_privacy:"Privacy",footer_shipping:"Shipping",footer_returns:"Returns & Refunds",footer_cookies:"Cookies",footer_payment:"Payment",footer_faq:"FAQ",footer_contact:"Contact Us",footer_rights:"All rights reserved.",all_products:"All Products",back_to_products:"Back to Products",request_quote:"Request a Quote",form_name:"Name",form_email:"Email",form_phone:"WhatsApp / Phone",form_message:"Message"},es:{nav_home:"Inicio",nav_about:"Sobre nosotros",nav_categories:"Categorías",nav_contact:"Contacto",footer_terms:"Términos",footer_privacy:"Privacidad",footer_shipping:"Envíos",footer_returns:"Devoluciones y reembolsos",footer_cookies:"Cookies",footer_payment:"Pagos",footer_faq:"Preguntas frecuentes",footer_contact:"Contáctenos",footer_rights:"Todos los derechos reservados.",all_products:"Todos los productos",back_to_products:"Volver a productos",request_quote:"Solicitar cotización",form_name:"Nombre",form_email:"Correo electrónico",form_phone:"WhatsApp / Teléfono",form_message:"Mensaje"}};
-  var key="kukin-lang";
-  function applySeo(lang){
-    var titleNode=document.querySelector("title[data-seo-title-en][data-seo-title-es]");
-    if(titleNode){var title=titleNode.getAttribute(lang==="es"?"data-seo-title-es":"data-seo-title-en");if(title)document.title=title;}
-    document.querySelectorAll('meta[data-seo-description-en][data-seo-description-es]').forEach(function(el){
-      var value=el.getAttribute(lang==="es"?"data-seo-description-es":"data-seo-description-en");
-      if(value)el.setAttribute("content",value);
+
+  var dict = {
+    en: {
+      nav_home: "Home",
+      nav_about: "About Us",
+      nav_categories: "Categories",
+      nav_contact: "Contact",
+      footer_terms: "Terms",
+      footer_privacy: "Privacy",
+      footer_shipping: "Shipping",
+      footer_returns: "Returns & Refunds",
+      footer_cookies: "Cookies",
+      footer_payment: "Payment",
+      footer_faq: "FAQ",
+      footer_contact: "Contact Us",
+      footer_rights: "All rights reserved.",
+      all_products: "All Products",
+      back_to_products: "Back to Products",
+      request_quote: "Request a Quote",
+      form_name: "Name",
+      form_email: "Email",
+      form_phone: "WhatsApp / Phone",
+      form_message: "Message"
+    },
+
+    es: {
+      nav_home: "Inicio",
+      nav_about: "Sobre nosotros",
+      nav_categories: "Categorías",
+      nav_contact: "Contacto",
+      footer_terms: "Términos",
+      footer_privacy: "Privacidad",
+      footer_shipping: "Envíos",
+      footer_returns: "Devoluciones y reembolsos",
+      footer_cookies: "Cookies",
+      footer_payment: "Pagos",
+      footer_faq: "Preguntas frecuentes",
+      footer_contact: "Contáctenos",
+      footer_rights: "Todos los derechos reservados.",
+      all_products: "Todos los productos",
+      back_to_products: "Volver a productos",
+      request_quote: "Solicitar cotización",
+      form_name: "Nombre",
+      form_email: "Correo electrónico",
+      form_phone: "WhatsApp / Teléfono",
+      form_message: "Mensaje"
+    }
+  };
+
+  /*
+   * Apply translations to the current page.
+   * The actual page language is determined by Hugo's HTML lang attribute.
+   */
+  function applyLanguage(lang) {
+    var currentDict = dict[lang] || dict.en;
+
+    document.documentElement.lang = lang;
+
+    // Translate elements with data-i18n.
+    document.querySelectorAll("[data-i18n]").forEach(function (element) {
+      var key = element.getAttribute("data-i18n");
+
+      if (Object.prototype.hasOwnProperty.call(currentDict, key)) {
+        element.textContent = currentDict[key];
+      }
     });
-    document.querySelectorAll('meta[data-seo-title-en][data-seo-title-es]').forEach(function(el){
-      var value=el.getAttribute(lang==="es"?"data-seo-title-es":"data-seo-title-en");
-      if(value)el.setAttribute("content",value);
+
+    // Translate elements with explicit English and Spanish attributes.
+    document.querySelectorAll("[data-i18n-en][data-i18n-es]").forEach(function (element) {
+      var attribute = lang === "es" ? "data-i18n-es" : "data-i18n-en";
+      var value = element.getAttribute(attribute);
+
+      if (value !== null) {
+        element.textContent = value;
+      }
+    });
+
+    // Show content belonging to the current language.
+    document.querySelectorAll("[data-lang-content]").forEach(function (element) {
+      element.hidden = element.getAttribute("data-lang-content") !== lang;
+    });
+
+    // Switch image ALT text when language-specific ALT values exist.
+    document.querySelectorAll("[data-alt-en][data-alt-es]").forEach(function (element) {
+      var attribute = lang === "es" ? "data-alt-es" : "data-alt-en";
+      var alt = element.getAttribute(attribute);
+
+      if (alt) {
+        element.setAttribute("alt", alt);
+      }
+    });
+
+    // Update language button active states.
+    document.querySelectorAll(".lang-switch button").forEach(function (button) {
+      var active = button.getAttribute("data-lang") === lang;
+
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", active ? "true" : "false");
     });
   }
-  function apply(lang){var d=dict[lang]||dict.en;document.documentElement.lang=lang;applySeo(lang);document.querySelectorAll("[data-i18n-en][data-i18n-es]").forEach(function(el){el.textContent=el.getAttribute(lang==="es"?"data-i18n-es":"data-i18n-en");});document.querySelectorAll("[data-lang-content]").forEach(function(el){el.hidden=el.getAttribute("data-lang-content")!==lang;});document.querySelectorAll("[data-alt-en][data-alt-es]").forEach(function(el){var alt=el.getAttribute(lang==="es"?"data-alt-es":"data-alt-en");if(alt)el.setAttribute("alt",alt);});document.querySelectorAll("[data-i18n]").forEach(function(el){var k=el.getAttribute("data-i18n");if(d[k])el.textContent=d[k];});document.querySelectorAll(".lang-switch button").forEach(function(b){var on=b.getAttribute("data-lang")===lang;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false");});}
-  function init(){var lang="en";try{lang=localStorage.getItem(key)==="es"?"es":"en";}catch(e){}apply(lang);document.querySelectorAll(".lang-switch button").forEach(function(b){b.addEventListener("click",function(){var l=b.getAttribute("data-lang");if(!dict[l])return;try{localStorage.setItem(key,l);}catch(e){}apply(l);});});}
-  document.addEventListener("submit",function(e){var form=e.target.closest(".pagination-jump");if(!form)return;e.preventDefault();var n=parseInt(form.querySelector("input").value,10);var max=parseInt(form.querySelector("input").max,10);if(n>=1&&n<=max){var base=form.getAttribute("data-base").replace(/page\/\d+\/?$/,'').replace(/\/$/,'');window.location.href=n===1?base+"/":base+"/page/"+n+"/";}});
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+
+  /*
+   * Language switching uses the actual URL generated by Hugo.
+   * It does not change page content without navigation.
+   */
+  function initLanguageSwitch() {
+    var currentLang = document.documentElement.lang === "es" ? "es" : "en";
+
+    applyLanguage(currentLang);
+
+    document.querySelectorAll(".lang-switch button").forEach(function (button) {
+      button.addEventListener("click", function () {
+        var targetLang = button.getAttribute("data-lang");
+        var targetUrl = button.getAttribute("data-url");
+
+        if (!dict[targetLang] || !targetUrl) {
+          return;
+        }
+
+        if (targetLang === currentLang) {
+          return;
+        }
+
+        window.location.href = targetUrl;
+      });
+    });
+  }
+
+  /*
+   * Product pagination jump.
+   */
+  function initPaginationJump() {
+    document.addEventListener("submit", function (event) {
+      var form = event.target.closest(".pagination-jump");
+
+      if (!form) {
+        return;
+      }
+
+      event.preventDefault();
+
+      var input = form.querySelector("input");
+
+      if (!input) {
+        return;
+      }
+
+      var pageNumber = parseInt(input.value, 10);
+      var maxPage = parseInt(input.max, 10);
+
+      if (
+        !Number.isInteger(pageNumber) ||
+        !Number.isInteger(maxPage) ||
+        pageNumber < 1 ||
+        pageNumber > maxPage
+      ) {
+        return;
+      }
+
+      var base = form.getAttribute("data-base");
+
+      if (!base) {
+        return;
+      }
+
+      base = base
+        .replace(/page\/\d+\/?$/, "")
+        .replace(/\/$/, "");
+
+      window.location.href =
+        pageNumber === 1
+          ? base + "/"
+          : base + "/page/" + pageNumber + "/";
+    });
+  }
+
+  function init() {
+    initLanguageSwitch();
+    initPaginationJump();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
 })();

@@ -27,3 +27,6 @@
 !.env.example
 *.pem
 *.key
+
+# Local Hugo test builds
+/public-check*/

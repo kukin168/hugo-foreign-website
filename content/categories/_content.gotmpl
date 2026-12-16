@@ -1,0 +1,118 @@
+﻿
+{{- /*
+  KUKIN Spanish category content adapter.
+  Read the existing English category files as the source of truth.
+  Generate Spanish section pages without duplicating category files.
+*/ -}}
+
+{{- .EnableAllLanguages -}}
+
+{{- if eq .Site.Language.Lang "es" -}}
+
+  {{- $categoryRoot := "content/categories" -}}
+  {{- $labels := hugo.Data.category_labels.labels_lower -}}
+  {{- $parentEntries := os.ReadDir $categoryRoot -}}
+
+  {{- range $parentEntry := $parentEntries -}}
+    {{- if $parentEntry.IsDir -}}
+
+      {{- $parentSlug := $parentEntry.Name -}}
+      {{- $parentFile := path.Join $categoryRoot $parentSlug "_index.md" -}}
+      {{- $parentRaw := os.ReadFile $parentFile -}}
+      {{- $parentParts := split $parentRaw "---" -}}
+
+      {{- if lt (len $parentParts) 3 -}}
+        {{- errorf "KUKIN: Invalid category front matter: %s" $parentFile -}}
+      {{- else -}}
+
+        {{- $parentFM := transform.Unmarshal (index $parentParts 1) -}}
+        {{- $parentTitleEN := $parentFM.title | default $parentSlug -}}
+        {{- $parentTitleES := index $labels (lower $parentTitleEN) | default $parentTitleEN -}}
+        {{- $parentDescriptionES := $parentFM.description_es | default "" -}}
+        {{- $parentSEOHeadingES := $parentFM.seo_heading_es | default $parentTitleES -}}
+        {{- $parentMetaTitleES := $parentFM.meta_title_es | default (printf "%s | KUKIN" $parentTitleES) -}}
+        {{- $parentMetaDescriptionES := $parentFM.meta_description_es | default $parentDescriptionES -}}
+
+        {{- $parentParams := dict
+          "category_level" ($parentFM.category_level | default "parent")
+          "category" $parentSlug
+          "seo_heading" $parentSEOHeadingES
+          "seo_heading_es" $parentSEOHeadingES
+          "meta_title" $parentMetaTitleES
+          "meta_title_es" $parentMetaTitleES
+          "meta_description" $parentMetaDescriptionES
+          "meta_description_es" $parentMetaDescriptionES
+          "description" $parentDescriptionES
+          "description_es" $parentDescriptionES
+        -}}
+
+        {{- $parentPage := dict
+          "kind" "section"
+          "path" $parentSlug
+          "title" $parentTitleES
+          "linkTitle" $parentTitleES
+          "weight" ($parentFM.weight | default 99)
+          "content" (dict "mediaType" "text/markdown" "value" "")
+          "params" $parentParams
+        -}}
+
+        {{- $.AddPage $parentPage -}}
+
+        {{- $childEntries := os.ReadDir (path.Join $categoryRoot $parentSlug) -}}
+
+        {{- range $childEntry := $childEntries -}}
+          {{- if $childEntry.IsDir -}}
+
+            {{- $childSlug := $childEntry.Name -}}
+            {{- $childFile := path.Join $categoryRoot $parentSlug $childSlug "_index.md" -}}
+            {{- $childRaw := os.ReadFile $childFile -}}
+            {{- $childParts := split $childRaw "---" -}}
+
+            {{- if lt (len $childParts) 3 -}}
+              {{- errorf "KUKIN: Invalid subcategory front matter: %s" $childFile -}}
+            {{- else -}}
+
+              {{- $childFM := transform.Unmarshal (index $childParts 1) -}}
+              {{- $childTitleEN := $childFM.title | default $childSlug -}}
+              {{- $childTitleES := index $labels (lower $childTitleEN) | default $childTitleEN -}}
+              {{- $childDescriptionES := $childFM.description_es | default "" -}}
+              {{- $childSEOHeadingES := $childFM.seo_heading_es | default $childTitleES -}}
+              {{- $childMetaTitleES := $childFM.meta_title_es | default (printf "%s | KUKIN" $childTitleES) -}}
+              {{- $childMetaDescriptionES := $childFM.meta_description_es | default $childDescriptionES -}}
+
+              {{- $childParams := dict
+                "category_level" ($childFM.category_level | default "subcategory")
+                "parent_category" $parentSlug
+                "category" $parentSlug
+                "subcategory" $childSlug
+                "seo_heading" $childSEOHeadingES
+                "seo_heading_es" $childSEOHeadingES
+                "meta_title" $childMetaTitleES
+                "meta_title_es" $childMetaTitleES
+                "meta_description" $childMetaDescriptionES
+                "meta_description_es" $childMetaDescriptionES
+                "description" $childDescriptionES
+                "description_es" $childDescriptionES
+              -}}
+
+              {{- $childPage := dict
+                "kind" "section"
+                "path" (path.Join $parentSlug $childSlug)
+                "title" $childTitleES
+                "linkTitle" $childTitleES
+                "weight" ($childFM.weight | default 99)
+                "content" (dict "mediaType" "text/markdown" "value" "")
+                "params" $childParams
+              -}}
+
+              {{- $.AddPage $childPage -}}
+
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+{{- end -}}

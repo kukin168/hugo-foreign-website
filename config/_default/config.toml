@@ -1,8 +1,13 @@
+
 baseURL = "https://www.happymannequin.com/"
 locale = "en-US"
 title = "KUKIN | Wooden Mannequins Manufacturer"
 enableRobotsTXT = false
 summaryLength = 35
+
+defaultContentLanguage = "en"
+defaultContentLanguageInSubdir = false
+
 [pagination]
   disableAliases = true
   pagerSize = 16
@@ -21,3 +26,15 @@ summaryLength = 35
 
 [params.wordpress]
   apiBase = "https://www.happymannequin.com/cms/"
+
+# Multilingual configuration
+
+[languages.en]
+  locale = "en-US"
+  title = "KUKIN | Wooden Mannequins Manufacturer"
+  weight = 1
+
+[languages.es]
+  locale = "es-ES"
+  title = "KUKIN | Fabricante de Maniquíes de Madera"
+  weight = 2

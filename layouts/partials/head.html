@@ -1,15 +1,20 @@
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{{- $isWPProduct := .Params.wordpress_product | default false -}}
+
+{{- $isSpanish := eq .Site.Language.Lang "es" -}}
+
 {{- $title := .Params.meta_title | default .Title | default .Site.Title -}}
-{{- $titleES := .Params.meta_title_es | default $title -}}
-
-<title data-seo-title-en="{{ $title | htmlEscape }}" data-seo-title-es="{{ $titleES | htmlEscape }}">{{ $title }}</title>
-
 {{- $description := .Params.meta_description | default .Params.description | default .Site.Params.description -}}
-{{- $descriptionES := .Params.meta_description_es | default $description -}}
 
-<meta name="description" content="{{ $description | plainify | htmlEscape }}" data-seo-description-en="{{ $description | plainify | htmlEscape }}" data-seo-description-es="{{ $descriptionES | plainify | htmlEscape }}">
+{{- if $isSpanish -}}
+  {{- $title = .Params.meta_title_es | default .Params.product_name_es | default .Title | default .Site.Title -}}
+  {{- $description = .Params.meta_description_es | default .Params.short_description_es | default .Params.description_es | default .Site.Params.description -}}
+{{- end -}}
+
+<title>{{ $title | htmlEscape }}</title>
+
+<meta name="description" content="{{ $description | plainify | htmlEscape }}">
 
 <link rel="canonical" href="{{ .Permalink }}">
 <meta name="robots" content="index,follow">
@@ -24,13 +29,14 @@
   {{- end }}
 {{- end }}
 
-<meta property="og:title" content="{{ $title | htmlEscape }}" data-seo-title-en="{{ $title | htmlEscape }}" data-seo-title-es="{{ $titleES | htmlEscape }}">
-<meta property="og:description" content="{{ $description | plainify | htmlEscape }}" data-seo-description-en="{{ $description | plainify | htmlEscape }}" data-seo-description-es="{{ $descriptionES | plainify | htmlEscape }}">
+<meta property="og:title" content="{{ $title | htmlEscape }}">
+<meta property="og:description" content="{{ $description | plainify | htmlEscape }}">
 <meta property="og:url" content="{{ .Permalink }}">
 <meta property="og:type" content="{{ if eq .Kind "home" }}website{{ else }}article{{ end }}">
+
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{ $title | htmlEscape }}" data-seo-title-en="{{ $title | htmlEscape }}" data-seo-title-es="{{ $titleES | htmlEscape }}">
-<meta name="twitter:description" content="{{ $description | plainify | htmlEscape }}" data-seo-description-en="{{ $description | plainify | htmlEscape }}" data-seo-description-es="{{ $descriptionES | plainify | htmlEscape }}">
+<meta name="twitter:title" content="{{ $title | htmlEscape }}">
+<meta name="twitter:description" content="{{ $description | plainify | htmlEscape }}">
 
 {{- with .Params.og_image }}
 <meta name="twitter:image" content="{{ . | absURL }}">
@@ -43,6 +49,8 @@
 {{- end }}
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
+
 {{- $css := resources.Get "css/main.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" crossorigin="anonymous">
+
 <link rel="icon" href="/images/kukin-logo.png">

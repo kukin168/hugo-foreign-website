@@ -1,3 +1,4 @@
+
 {{ define "main" }}
 <section class="home-intro-title fluid-section">
   <h1>
@@ -5,10 +6,82 @@
     <span data-lang-content="es" hidden>Fabricante de Maniquíes de Madera</span>
   </h1>
 </section>
-<section class="home-categories fluid-section"><div class="category-grid">
-{{ range hugo.Data.home_categories.items }}<article class="category-card"><a class="category-image-link" href="{{ .link | relURL }}" aria-label="{{ .name }}"><div class="category-image"><img src="{{ .img | relURL }}" alt="{{ .alt | default .name }}" loading="lazy"></div></a><div class="category-card-caption"><h2><a href="{{ .link | relURL }}" data-i18n-en="{{ .name }}" data-i18n-es="{{ index hugo.Data.category_labels.labels .name | default .name }}">{{ .name }}</a></h2><a class="explore-more" href="{{ .link | relURL }}">Explore More...</a></div></article>{{ end }}
-</div></section>
+
+<section class="home-categories fluid-section">
+  <div class="category-grid">
+    {{ $lang := .Site.Language.Lang }}
+
+    {{ range hugo.Data.home_categories.items }}
+      {{ $nameES := index hugo.Data.category_labels.labels .name | default .name }}
+      {{ $altEN := .alt | default .name }}
+      {{ $altES := $altEN }}
+
+      {{ if eq .name "Mannequins" }}
+        {{ $altES = "Fabricante de maniquíes de madera" }}
+      {{ else if eq .name "Shoe Trees" }}
+        {{ $altES = "Fabricante de hormas de madera para zapatos" }}
+      {{ else if eq .name "Hangers" }}
+        {{ $altES = "Fabricante de perchas de madera" }}
+      {{ else if eq .name "Wood Crafts" }}
+        {{ $altES = "Fabricante de artesanías de madera" }}
+      {{ end }}
+
+      {{ $categoryURL := .link | relLangURL }}
+
+      <article class="category-card">
+        <a
+          class="category-image-link"
+          href="{{ $categoryURL }}"
+          aria-label="{{ if eq $lang "es" }}{{ $nameES }}{{ else }}{{ .name }}{{ end }}"
+        >
+          <div class="category-image">
+            <img
+              src="{{ .img | relURL }}"
+              alt="{{ if eq $lang "es" }}{{ $altES }}{{ else }}{{ $altEN }}{{ end }}"
+              loading="lazy"
+            >
+          </div>
+        </a>
+
+        <div class="category-card-caption">
+          <h2>
+            <a
+              href="{{ $categoryURL }}"
+              data-i18n-en="{{ .name }}"
+              data-i18n-es="{{ $nameES }}"
+            >
+              {{ if eq $lang "es" }}{{ $nameES }}{{ else }}{{ .name }}{{ end }}
+            </a>
+          </h2>
+
+          <a class="explore-more" href="{{ $categoryURL }}">
+            {{ if eq $lang "es" }}Explorar más...{{ else }}Explore More...{{ end }}
+          </a>
+        </div>
+      </article>
+    {{ end }}
+  </div>
+</section>
+
 <section class="home-values fluid-section" aria-label="KUKIN manufacturing strengths">
-{{ range $i, $v := hugo.Data.home_values.items }}<article class="home-value-row{{ if or (eq $i 1) (eq $i 3) }} reverse{{ end }}"><div class="home-value-image"><img src="{{ $v.image | relURL }}" alt="{{ $v.title }}" loading="lazy"></div><div class="home-value-copy"><div data-lang-content="en"><h2>{{ $v.title }}</h2><p>{{ $v.description }}</p></div><div data-lang-content="es" hidden><h2>{{ $v.title_es }}</h2><p>{{ $v.description_es }}</p></div></div></article>{{ end }}
+  {{ range $i, $v := hugo.Data.home_values.items }}
+    <article class="home-value-row{{ if or (eq $i 1) (eq $i 3) }} reverse{{ end }}">
+      <div class="home-value-image">
+        <img src="{{ $v.image | relURL }}" alt="{{ $v.title }}" loading="lazy">
+      </div>
+
+      <div class="home-value-copy">
+        <div data-lang-content="en">
+          <h2>{{ $v.title }}</h2>
+          <p>{{ $v.description }}</p>
+        </div>
+
+        <div data-lang-content="es" hidden>
+          <h2>{{ $v.title_es }}</h2>
+          <p>{{ $v.description_es }}</p>
+        </div>
+      </div>
+    </article>
+  {{ end }}
 </section>
 {{ end }}

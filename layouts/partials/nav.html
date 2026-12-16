@@ -1,38 +1,112 @@
+
+{{- $currentPath := .RelPermalink -}}
+{{- $englishPath := $currentPath -}}
+
+{{- if eq .Site.Language.Lang "es" -}}
+  {{- $englishPath = strings.TrimPrefix "/es" $currentPath -}}
+{{- end -}}
+
+{{- $spanishPath := "/es/" -}}
+
+{{- if eq $englishPath "/" -}}
+  {{- $spanishPath = "/es/" -}}
+{{- else if eq $englishPath "/products/" -}}
+  {{- $spanishPath = "/es/products/" -}}
+{{- else if hasPrefix $englishPath "/products/" -}}
+  {{- $spanishPath = printf "/es%s" $englishPath -}}
+{{- else if hasPrefix $englishPath "/categories/" -}}
+  {{- $spanishPath = printf "/es%s" $englishPath -}}
+{{- else -}}
+  {{- with .Translations -}}
+    {{- range . -}}
+      {{- if eq .Site.Language.Lang "es" -}}
+        {{- $spanishPath = .RelPermalink -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
 <div class="nav-wrap container">
-  <a href="/" class="logo" aria-label="KUKIN Home">
+  <a href="{{ "/" | relLangURL }}" class="logo" aria-label="KUKIN Home">
     <img src="/images/kukin-logo.png" alt="KUKIN Wooden Displays Manufacturer" class="logo-img">
   </a>
+
   <nav class="main-nav" aria-label="Main navigation">
     <input type="checkbox" id="menu-toggle" aria-label="Toggle navigation">
-    <label for="menu-toggle" class="hamburger" aria-label="Open navigation"><span></span><span></span><span></span></label>
+    <label for="menu-toggle" class="hamburger" aria-label="Open navigation">
+      <span></span><span></span><span></span>
+    </label>
+
     <ul class="nav-list">
-      <li><a href="/" data-i18n="nav_home">Home</a></li>
-      <li><a href="/about/" data-i18n="nav_about">About Us</a></li>
+      <li>
+        <a href="{{ "/" | relLangURL }}" data-i18n="nav_home">Home</a>
+      </li>
+
+      <li>
+        <a href="{{ "/about/" | relLangURL }}" data-i18n="nav_about">About Us</a>
+      </li>
+
       <li class="has-dropdown">
-        <a href="/products/" data-i18n="nav_categories">Categories</a>
+        <a href="{{ "/products/" | relLangURL }}" data-i18n="nav_categories">Categories</a>
+
         <ul class="dropdown">
           {{ with .Site.GetPage "/categories" }}
             {{ range .Sections.ByWeight }}
               <li class="dropdown-parent">
-                <a href="{{ .RelPermalink }}" data-i18n-en="{{ .Title }}" data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">{{ .Title }}</a>
+                <a href="{{ .RelPermalink }}"
+                   data-i18n-en="{{ .Title }}"
+                   data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">
+                  {{ .Title }}
+                </a>
+
                 {{ if .Sections }}
-                <ul class="dropdown-sub">
-                  {{ range .Sections.ByWeight }}<li><a href="{{ .RelPermalink }}" data-i18n-en="{{ .Title }}" data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">{{ .Title }}</a></li>{{ end }}
-                </ul>
+                  <ul class="dropdown-sub">
+                    {{ range .Sections.ByWeight }}
+                      <li>
+                        <a href="{{ .RelPermalink }}"
+                           data-i18n-en="{{ .Title }}"
+                           data-i18n-es="{{ index hugo.Data.category_labels.labels_lower (lower .Title) | default .Title }}">
+                          {{ .Title }}
+                        </a>
+                      </li>
+                    {{ end }}
+                  </ul>
                 {{ end }}
               </li>
             {{ end }}
           {{ end }}
-          <li><a href="/products/" data-i18n="all_products">All Products</a></li>
+
+          <li>
+            <a href="{{ "/products/" | relLangURL }}" data-i18n="all_products">
+              All Products
+            </a>
+          </li>
         </ul>
       </li>
-      <li><a href="/contact/" data-i18n="nav_contact">Contact</a></li>
+
+      <li>
+        <a href="{{ "/contact/" | relLangURL }}" data-i18n="nav_contact">Contact</a>
+      </li>
     </ul>
   </nav>
+
   <div class="nav-right">
     <div class="lang-switch" role="group" aria-label="Language switch">
-      <button type="button" data-lang="en">English</button>
-      <button type="button" data-lang="es">Spanish</button>
+
+      <button
+        type="button"
+        data-lang="en"
+        data-url="{{ $englishPath }}">
+        English
+      </button>
+
+      <button
+        type="button"
+        data-lang="es"
+        data-url="{{ $spanishPath }}">
+        Español
+      </button>
+
     </div>
   </div>
 </div>
