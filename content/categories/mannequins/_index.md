@@ -2,7 +2,7 @@
 title: "Mannequins"
 slug: "mannequins"
 category_level: "parent"
-seo_heading: "Mannequins Manufacturer"
+seo_heading: "Wooden Mannequin Manufacturer"
 seo_heading_es: "Fabricante de Maniquíes"
 meta_title: "Mannequins | KUKIN"
 meta_description: "Explore KUKIN wooden mannequins, full body forms, mannequin parts and display stands, with custom manufacturing for brands and wholesale buyers."
