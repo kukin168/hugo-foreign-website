@@ -1,5 +1,4 @@
-
-{{ define "main" }}
+﻿{{ define "main" }}
 
 {{/* Identify category depth from the actual multilingual URL. */}}
 {{ $categoryBase := "/categories/" | relLangURL }}
@@ -21,7 +20,25 @@
   {{ $slug = index $segments (sub (len $segments) 1) }}
 {{ end }}
 
+{{/* Current language and category translations. */}}
 {{ $isSpanish := eq .Site.Language.Lang "es" }}
+{{ $labels := hugo.Data.category_labels.labels }}
+
+{{/* Current category display name. */}}
+{{ $pageTitle := .LinkTitle | default .Title }}
+
+{{ if $isSpanish }}
+  {{ $pageTitle = index $labels $pageTitle | default $pageTitle }}
+{{ end }}
+
+{{/* Language-specific SEO heading and description. */}}
+{{ $heading := .Params.seo_heading | default .Title }}
+{{ $description := .Params.description }}
+
+{{ if $isSpanish }}
+  {{ $heading = .Params.seo_heading_es | default .Params.seo_heading | default .Title }}
+  {{ $description = .Params.description_es | default .Params.description }}
+{{ end }}
 
 <div class="container category-page section-space">
 
@@ -29,44 +46,66 @@
     <a href="{{ "/" | relLangURL }}">
       {{ if $isSpanish }}Inicio{{ else }}Home{{ end }}
     </a>
+
     <span>/</span>
+
     <a href="{{ "/categories/" | relLangURL }}">
       {{ if $isSpanish }}Categorías{{ else }}Categories{{ end }}
     </a>
 
     {{ if $parentSlug }}
       {{ $parentPage := .Site.GetPage (printf "/categories/%s" $parentSlug) }}
+
       <span>/</span>
+
       {{ with $parentPage }}
-        <a href="{{ .RelPermalink }}">{{ .LinkTitle | default .Title }}</a>
+        {{ $parentTitle := .LinkTitle | default .Title }}
+
+        {{ if $isSpanish }}
+          {{ $parentTitle = index $labels $parentTitle | default $parentTitle }}
+        {{ end }}
+
+        <a href="{{ .RelPermalink }}">{{ $parentTitle }}</a>
       {{ end }}
     {{ end }}
 
     {{ if $slug }}
       <span>/</span>
-      <span aria-current="page">{{ .LinkTitle | default .Title }}</span>
+      <span aria-current="page">{{ $pageTitle }}</span>
     {{ end }}
   </nav>
 
   <header class="category-header">
-    <h1>{{ .Params.seo_heading | default .Title }}</h1>
+    <h1>{{ $heading }}</h1>
   </header>
 
   {{ if .Sections }}
     <nav class="sub-tag-wrap" aria-label="{{ if $isSpanish }}Subcategorías de productos{{ else }}Product subcategories{{ end }}">
+
       {{ $housewaresPath := "/categories/wooden-housewares/" | relLangURL }}
 
       {{ range .Sections.ByWeight }}
+
         {{ if or (ne $relativePath "") (ne .RelPermalink $housewaresPath) }}
+
+          {{ $childTitle := .LinkTitle | default .Title }}
+
+          {{ if $isSpanish }}
+            {{ $childTitle = index $labels $childTitle | default $childTitle }}
+          {{ end }}
+
           <a class="sub-tag" href="{{ .RelPermalink }}">
-            {{ .LinkTitle | default .Title }}
+            {{ $childTitle }}
           </a>
+
         {{ end }}
+
       {{ end }}
+
     </nav>
   {{ end }}
 
-  {{ with .Params.description }}
+  {{ with $description }}
     <div class="category-desc">{{ . | markdownify }}</div>
   {{ end }}
 
