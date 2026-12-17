@@ -49,6 +49,17 @@ jobs:
           HUGO_ENV: production
         run: hugo --gc --minify --destination public
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install image conversion dependency
+        run: python -m pip install --upgrade pip Pillow
+
+      - name: Convert WordPress product images to WebP
+        run: python scripts/convert_images.py
+
       - name: Validate generated website
         run: |
           set -euo pipefail
