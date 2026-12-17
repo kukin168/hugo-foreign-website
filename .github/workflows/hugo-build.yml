@@ -265,7 +265,7 @@ jobs:
             -i "$HOME/.ssh/id_ed25519" \
             -p "$HOSTINGER_PORT" \
             -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=15 -o ConnectionAttempts=3 \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
             "test -d '${REMOTE_ROOT}/cms' &&
              test -d '${REMOTE_ROOT}/staging' &&
@@ -296,7 +296,7 @@ jobs:
             --exclude='/.well-known/' \
             --exclude='/.htaccess' \
             --exclude='/index.php' \
-            -e "ssh -i $HOME/.ssh/id_ed25519 -p ${HOSTINGER_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            -e "ssh -i $HOME/.ssh/id_ed25519 -p ${HOSTINGER_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o ConnectTimeout=15 -o ConnectionAttempts=3" \
             public/ \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}:${REMOTE_ROOT}/"
 
@@ -372,7 +372,7 @@ jobs:
             -i "$HOME/.ssh/id_ed25519" \
             -p "$HOSTINGER_PORT" \
             -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=15 -o ConnectionAttempts=3 \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
             "test -d '${REMOTE_ROOT}/cms' &&
              test -d '${REMOTE_ROOT}/staging' &&
@@ -400,7 +400,7 @@ jobs:
             --exclude='/.well-known/' \
             --exclude='/.htaccess' \
             --exclude='/index.php' \
-            -e "ssh -i $HOME/.ssh/id_ed25519 -p ${HOSTINGER_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts" \
+            -e "ssh -i $HOME/.ssh/id_ed25519 -p ${HOSTINGER_PORT} -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o ConnectTimeout=15 -o ConnectionAttempts=3" \
             public/ \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}:${REMOTE_ROOT}/"
 
@@ -418,7 +418,7 @@ jobs:
             -i "$HOME/.ssh/id_ed25519" \
             -p "$HOSTINGER_PORT" \
             -o StrictHostKeyChecking=yes \
-            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o ConnectTimeout=15 -o ConnectionAttempts=3 \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
             "test -s '${REMOTE_ROOT}/index.html' &&
              test -s '${REMOTE_ROOT}/robots.txt' &&
