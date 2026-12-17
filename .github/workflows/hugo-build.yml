@@ -140,6 +140,37 @@ jobs:
 
           ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
 
+      - name: Diagnose Hostinger SSH connectivity
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import os
+          import socket
+          import time
+
+          host = os.environ["HOSTINGER_HOST"]
+          port = int(os.environ["HOSTINGER_PORT"])
+
+          print("Checking DNS resolution...")
+          addresses = socket.getaddrinfo(
+              host, port, type=socket.SOCK_STREAM
+          )
+
+          ips = sorted({item[4][0] for item in addresses})
+          print(f"DNS resolution successful: {len(ips)} address(es)")
+
+          print("Checking TCP connectivity...")
+          start = time.monotonic()
+
+          with socket.create_connection((host, port), timeout=10):
+              elapsed = time.monotonic() - start
+
+          print(f"TCP connection successful: {elapsed:.2f} seconds")
+          PY
       - name: Prepare staging document root
         env:
           HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
