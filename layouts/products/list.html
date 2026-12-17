@@ -1,14 +1,42 @@
+
 {{ define "main" }}
+{{ $isSpanish := eq .Site.Language.Lang "es" }}
 <div class="container catalog-page section-space">
   <nav class="breadcrumb" aria-label="Breadcrumb">
-    <a href="/">Home</a><span>/</span><span aria-current="page">Categories</span>
+    {{ if $isSpanish }}
+      <a href="/es/">Inicio</a><span>/</span><span aria-current="page">Todos los productos</span>
+    {{ else }}
+      <a href="/">Home</a><span>/</span><span aria-current="page">All Products</span>
+    {{ end }}
   </nav>
   <header class="list-header">
-    <h1><span data-lang-content="en">{{ .Title | default "All Products" }}</span><span data-lang-content="es" hidden>Todos los productos</span></h1>
-    {{ with .Params.description }}<p class="category-desc">{{ . }}</p>{{ end }}
+    <h1>
+      {{ if $isSpanish }}
+        Todos los productos
+      {{ else }}
+        {{ .Title | default "All Products" }}
+      {{ end }}
+    </h1>
+    {{ if $isSpanish }}
+      {{ with .Params.description_es }}
+        <p class="category-desc">{{ . }}</p>
+      {{ else }}
+        {{ with .Params.description }}
+          <p class="category-desc">{{ . }}</p>
+        {{ end }}
+      {{ end }}
+    {{ else }}
+      {{ with .Params.description }}
+        <p class="category-desc">{{ . }}</p>
+      {{ end }}
+    {{ end }}
   </header>
   <nav class="catalog-category-nav" aria-label="All product categories">
-    <a class="filter-link active" href="/products/">All Products</a>
+    {{ if $isSpanish }}
+      <a class="filter-link active" href="/es/products/">Todos los productos</a>
+    {{ else }}
+      <a class="filter-link active" href="/products/">All Products</a>
+    {{ end }}
     {{ $categories := (.Site.GetPage "/categories").Sections.ByWeight }}
     {{ range $categories }}
       <div class="catalog-category-group">
@@ -28,6 +56,12 @@
     {{ range $pager.Pages }}{{ partial "product-card.html" . }}{{ end }}
   </div>
   {{ if gt $pager.TotalPages 1 }}{{ partial "pagination.html" . }}{{ end }}
-  {{ if not $products }}<p class="empty-products">No WordPress products are available right now. Please check the WordPress REST API connection.</p>{{ end }}
+  {{ if not $products }}
+    {{ if $isSpanish }}
+      <p class="empty-products">Actualmente no hay productos disponibles. Vuelva a consultar más tarde.</p>
+    {{ else }}
+      <p class="empty-products">No WordPress products are available right now. Please check back later.</p>
+    {{ end }}
+  {{ end }}
 </div>
 {{ end }}
