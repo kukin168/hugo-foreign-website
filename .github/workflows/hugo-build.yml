@@ -48,6 +48,7 @@ jobs:
         env:
           HUGO_ENVIRONMENT: production
           HUGO_ENV: production
+          GODEBUG: tlssecpmlkem=0
         run: hugo --gc --minify --destination public
 
       - name: Set up Python

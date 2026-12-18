@@ -12,9 +12,9 @@
   {{- $description = .Params.meta_description_es | default .Params.short_description_es | default .Params.description_es | default .Site.Params.description -}}
 {{- end -}}
 
-<title>{{ $title | htmlEscape }}</title>
+<title>{{ $title }}</title>
 
-<meta name="description" content="{{ $description | plainify | htmlEscape }}">
+<meta name="description" content="{{ $description | plainify }}">
 
 <link rel="canonical" href="{{ .Permalink }}">
 <meta name="robots" content="index,follow">
@@ -29,14 +29,14 @@
   {{- end }}
 {{- end }}
 
-<meta property="og:title" content="{{ $title | htmlEscape }}">
-<meta property="og:description" content="{{ $description | plainify | htmlEscape }}">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $description | plainify }}">
 <meta property="og:url" content="{{ .Permalink }}">
 <meta property="og:type" content="{{ if eq .Kind "home" }}website{{ else }}article{{ end }}">
 
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{ $title | htmlEscape }}">
-<meta name="twitter:description" content="{{ $description | plainify | htmlEscape }}">
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $description | plainify }}">
 
 {{- with .Params.og_image }}
 <meta name="twitter:image" content="{{ . | absURL }}">
