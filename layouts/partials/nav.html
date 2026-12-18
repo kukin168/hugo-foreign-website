@@ -16,6 +16,8 @@
   {{- $spanishPath = printf "/es%s" $englishPath -}}
 {{- else if hasPrefix $englishPath "/categories/" -}}
   {{- $spanishPath = printf "/es%s" $englishPath -}}
+{{- else if in (slice "/terms/" "/privacy/" "/shipping/" "/returns-refunds/" "/cookies/" "/payment/" "/faq/" "/contact/") $englishPath -}}
+  {{- $spanishPath = printf "/es%s" $englishPath -}}
 {{- else -}}
   {{- with .Translations -}}
     {{- range . -}}
