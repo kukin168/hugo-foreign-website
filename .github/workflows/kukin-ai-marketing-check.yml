@@ -1,0 +1,58 @@
+name: KUKIN AI Marketing Lite - Hugo Validation
+
+on:
+  push:
+    branches:
+      - kukin-ai-marketing-lite-1.0
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kukin-ai-marketing-lite-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Build and Validate Insights Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.170.1"
+          extended: false
+
+      - name: Verify Hugo version
+        run: hugo version
+
+      - name: Build website
+        env:
+          HUGO_ENVIRONMENT: production
+          HUGO_ENV: production
+          GODEBUG: tlssecpmlkem=0
+        run: hugo --gc --minify --destination public
+
+      - name: Validate independent Insights section
+        run: |
+          set -euo pipefail
+          test -s public/insights/index.html
+          test -s public/es/insights/index.html
+          grep -q 'href="/insights/"' public/index.html
+          grep -q 'href="/es/insights/"' public/es/index.html
+          grep -q 'aria-label="Insights"' public/index.html
+          grep -q 'Ideas y artículos' public/es/index.html
+
+      - name: Confirm Insights is isolated from product catalogue
+        run: |
+          set -euo pipefail
+          test -d public/products
+          test -d public/categories
