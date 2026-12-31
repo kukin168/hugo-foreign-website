@@ -1,0 +1,45 @@
+name: KUKIN AI Marketing PHP Check
+
+on:
+  push:
+    branches:
+      - kukin-ai-marketing-lite-1.0
+    paths:
+      - "wordpress-plugin/kukin-ai-marketing/**"
+      - ".github/workflows/kukin-ai-marketing-php-check.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "wordpress-plugin/kukin-ai-marketing/**"
+      - ".github/workflows/kukin-ai-marketing-php-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-lint:
+    name: PHP syntax (PHP ${{ matrix.php-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ["7.4", "8.3"]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+
+      - name: Check plugin PHP syntax
+        shell: bash
+        run: |
+          find wordpress-plugin/kukin-ai-marketing -type f -name "*.php" -print0 |
+            while IFS= read -r -d '' file; do
+              php -l "$file"
+            done
