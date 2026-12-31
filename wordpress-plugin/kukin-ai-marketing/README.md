@@ -23,6 +23,8 @@ This is the source for the KUKIN WordPress AI Marketing plugin.
 
 - New Insights use WordPress draft status unless an administrator deliberately publishes them.
 - The editorial stage is separate from the native WordPress post status.
+- First-time publication is blocked unless the editorial stage is Approved; WordPress keeps the item as Draft and displays a notice otherwise.
+- Existing published Insights can still be edited and updated.
 - The Published stage is set when the WordPress post is actually published.
 - English and Spanish content are stored in separate metadata fields and do not overwrite one another.
 - Original AI output is separate from editable content and is not editable in the current interface.
