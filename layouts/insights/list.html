@@ -1,0 +1,19 @@
+{{ define "main" }}
+<section class="container section-space">
+  <header class="content-width">
+    <h1>{{ .Title }}</h1>
+    {{ with .Params.description }}<p>{{ . }}</p>{{ end }}
+  </header>
+  <div class="content-width insights-list">
+    {{ range .RegularPages.ByDate.Reverse }}
+      <article class="insights-card">
+        <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+        {{ with .Params.description }}<p>{{ . }}</p>{{ else }}<p>{{ .Summary | plainify }}</p>{{ end }}
+        <a href="{{ .RelPermalink }}">{{ if eq .Site.Language.Lang "es" }}Leer artículo{{ else }}Read article{{ end }} →</a>
+      </article>
+    {{ else }}
+      <p>{{ if eq .Site.Language.Lang "es" }}Próximamente publicaremos nuevos artículos.{{ else }}New articles will be published here soon.{{ end }}</p>
+    {{ end }}
+  </div>
+</section>
+{{ end }}
