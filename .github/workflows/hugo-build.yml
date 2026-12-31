@@ -245,7 +245,7 @@ jobs:
     needs:
       - build
       - deploy-staging
-    if: github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && inputs.deploy_production == true)
+    if: github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'
     timeout-minutes: 20
 
     steps:
@@ -284,6 +284,56 @@ jobs:
           chmod 600 "$HOME/.ssh/known_hosts"
 
           ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
+
+      - name: Diagnose Hostinger SSH connectivity
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+        run: |
+          set -euo pipefail
+
+          python3 - <<'PY'
+          import os
+          import socket
+          import time
+
+          host = os.environ["HOSTINGER_HOST"]
+          port = int(os.environ["HOSTINGER_PORT"])
+
+          print("===== HOSTINGER DNS CHECK =====")
+
+          try:
+              addresses = socket.getaddrinfo(
+                  host, port, type=socket.SOCK_STREAM
+              )
+          except socket.gaierror as exc:
+              print(f"DNS resolution failed: {exc}")
+              raise SystemExit(1)
+
+          ips = sorted({item[4][0] for item in addresses})
+          print(f"DNS resolution passed: {len(ips)} address(es)")
+
+          print("===== HOSTINGER TCP CHECK =====")
+
+          errors = []
+          start = time.monotonic()
+
+          for address in ips:
+              try:
+                  with socket.create_connection(
+                      (address, port), timeout=10
+                  ):
+                      elapsed = time.monotonic() - start
+                      print(f"TCP connection passed: {elapsed:.2f} seconds")
+                      break
+              except OSError as exc:
+                  errors.append(f"{address}: {exc}")
+          else:
+              print("TCP connection failed:")
+              for error in errors:
+                  print(error)
+              raise SystemExit(1)
+          PY
 
       - name: Verify production root and backup archive
         env:
