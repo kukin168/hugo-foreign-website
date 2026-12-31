@@ -245,6 +245,8 @@ final class KUKIN_AI_Marketing_Insights {
 
 		$stage = $post_id ? get_post_meta( $post_id, '_kukin_insight_stage', true ) : '';
 
+		$can_edit = $post_id ? current_user_can( 'edit_post', $post_id ) : current_user_can( 'edit_posts' );
+
 		if (
 			isset( $_POST[ self::NONCE_NAME ], $_POST['_kukin_insight_stage'] ) &&
 			is_scalar( $_POST[ self::NONCE_NAME ] ) &&
@@ -253,7 +255,7 @@ final class KUKIN_AI_Marketing_Insights {
 				sanitize_text_field( wp_unslash( $_POST[ self::NONCE_NAME ] ) ),
 				self::NONCE_ACTION
 			) &&
-			current_user_can( 'edit_post', $post_id )
+			$can_edit
 		) {
 			$stage = sanitize_key( wp_unslash( $_POST['_kukin_insight_stage'] ) );
 		}
