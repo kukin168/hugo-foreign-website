@@ -66,8 +66,9 @@ final class KUKIN_AI_Marketing_Admin {
 				'type'              => 'array',
 				'sanitize_callback' => array( $this, 'sanitize_settings' ),
 				'default'           => array(
-					'provider' => 'gemini',
-					'api_key'  => '',
+					'provider'       => 'gemini',
+					'gemini_api_key' => '',
+					'openai_api_key' => '',
 				),
 			)
 		);
@@ -81,23 +82,31 @@ final class KUKIN_AI_Marketing_Admin {
 
 		add_settings_field(
 			'kukin_ai_provider',
-			__( 'AI provider', 'kukin-ai-marketing' ),
+			__( 'Active AI provider', 'kukin-ai-marketing' ),
 			array( $this, 'render_provider_field' ),
 			'kukin-ai-marketing',
 			'kukin_ai_provider_section'
 		);
 
 		add_settings_field(
-			'kukin_ai_api_key',
-			__( 'API key', 'kukin-ai-marketing' ),
-			array( $this, 'render_api_key_field' ),
+			'kukin_ai_gemini_api_key',
+			__( 'Gemini API key', 'kukin-ai-marketing' ),
+			array( $this, 'render_gemini_api_key_field' ),
+			'kukin-ai-marketing',
+			'kukin_ai_provider_section'
+		);
+
+		add_settings_field(
+			'kukin_ai_openai_api_key',
+			__( 'OpenAI API key', 'kukin-ai-marketing' ),
+			array( $this, 'render_openai_api_key_field' ),
 			'kukin-ai-marketing',
 			'kukin_ai_provider_section'
 		);
 	}
 
 	/**
-	 * Sanitize settings. An empty password field preserves the stored key.
+	 * Sanitize settings without rewriting provider keys.
 	 *
 	 * @param mixed $input Submitted settings.
 	 * @return array
@@ -107,22 +116,42 @@ final class KUKIN_AI_Marketing_Admin {
 		$current = get_option( self::OPTION_NAME, array() );
 		$current = is_array( $current ) ? $current : array();
 
-		$provider = isset( $input['provider'] ) ? sanitize_key( $input['provider'] ) : 'gemini';
+		$provider = isset( $input['provider'] ) && is_scalar( $input['provider'] )
+			? sanitize_key( (string) $input['provider'] )
+			: 'gemini';
+
 		if ( ! in_array( $provider, array( 'gemini', 'openai' ), true ) ) {
 			$provider = 'gemini';
 		}
 
-		$api_key = isset( $input['api_key'] ) ? trim( (string) $input['api_key'] ) : '';
-		if ( '' === $api_key ) {
-			$api_key = isset( $current['api_key'] ) ? (string) $current['api_key'] : '';
-		} else {
-			$api_key = sanitize_text_field( $api_key );
+		$settings = array(
+			'provider'       => $provider,
+			'gemini_api_key' => isset( $current['gemini_api_key'] ) && is_string( $current['gemini_api_key'] ) ? $current['gemini_api_key'] : '',
+			'openai_api_key' => isset( $current['openai_api_key'] ) && is_string( $current['openai_api_key'] ) ? $current['openai_api_key'] : '',
+		);
+
+		// Preserve compatibility if an earlier development build stored one legacy key.
+		if ( ! empty( $current['api_key'] ) && empty( $settings['gemini_api_key'] ) && empty( $settings['openai_api_key'] ) ) {
+			$legacy_provider = isset( $current['provider'] ) && 'openai' === $current['provider'] ? 'openai' : 'gemini';
+			$settings[ $legacy_provider . '_api_key' ] = trim( (string) $current['api_key'] );
 		}
 
-		return array(
-			'provider' => $provider,
-			'api_key'  => $api_key,
-		);
+		foreach ( array( 'gemini', 'openai' ) as $key_provider ) {
+			$field = $key_provider . '_api_key';
+
+			if ( ! isset( $input[ $field ] ) || ! is_scalar( $input[ $field ] ) ) {
+				continue;
+			}
+
+			$submitted_key = trim( (string) $input[ $field ] );
+
+			// An empty password field means keep the existing key.
+			if ( '' !== $submitted_key && false === strpos( $submitted_key, "\n" ) && false === strpos( $submitted_key, "\r" ) ) {
+				$settings[ $field ] = $submitted_key;
+			}
+		}
+
+		return $settings;
 	}
 
 	/**
@@ -133,7 +162,7 @@ final class KUKIN_AI_Marketing_Admin {
 	public function render_provider_description() {
 		echo '<p>';
 		echo esc_html__(
-			'Choose the AI service provider. API requests are not enabled in this foundation release; the connection will be added after the settings screen is verified.',
+			'Choose the active AI service. Gemini and OpenAI keys are stored separately. API requests are not enabled in this foundation release.',
 			'kukin-ai-marketing'
 		);
 		echo '</p>';
@@ -152,24 +181,44 @@ final class KUKIN_AI_Marketing_Admin {
 			<option value="gemini" <?php selected( $value, 'gemini' ); ?>>Gemini</option>
 			<option value="openai" <?php selected( $value, 'openai' ); ?>>OpenAI</option>
 		</select>
-		<p class="description"><?php esc_html_e( 'You can switch providers later without changing the content workflow.', 'kukin-ai-marketing' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Switching providers will not overwrite the other provider’s saved key.', 'kukin-ai-marketing' ); ?></p>
 		<?php
 	}
 
 	/**
-	 * Render password field without exposing the stored key.
+	 * Render the Gemini key field.
 	 *
 	 * @return void
 	 */
-	public function render_api_key_field() {
+	public function render_gemini_api_key_field() {
+		$this->render_api_key_field( 'gemini' );
+	}
+
+	/**
+	 * Render the OpenAI key field.
+	 *
+	 * @return void
+	 */
+	public function render_openai_api_key_field() {
+		$this->render_api_key_field( 'openai' );
+	}
+
+	/**
+	 * Render a provider key field without exposing the stored key.
+	 *
+	 * @param string $provider Provider identifier.
+	 * @return void
+	 */
+	private function render_api_key_field( $provider ) {
 		$settings  = get_option( self::OPTION_NAME, array() );
-		$has_key   = ! empty( $settings['api_key'] );
-		$field_name = self::OPTION_NAME . '[api_key]';
+		$key_name  = $provider . '_api_key';
+		$has_key   = ! empty( $settings[ $key_name ] );
+		$field_name = self::OPTION_NAME . '[' . $key_name . ']';
 		?>
 		<input
 			type="password"
 			name="<?php echo esc_attr( $field_name ); ?>"
-			id="kukin-ai-api-key"
+			id="<?php echo esc_attr( 'kukin-ai-' . $key_name ); ?>"
 			value=""
 			class="regular-text"
 			autocomplete="new-password"
@@ -178,7 +227,7 @@ final class KUKIN_AI_Marketing_Admin {
 			<?php
 			echo $has_key
 				? esc_html__( 'A key is stored. Leave this field blank to keep it unchanged.', 'kukin-ai-marketing' )
-				: esc_html__( 'No key is stored yet. Leave blank for now; do not paste keys into chat or source files.', 'kukin-ai-marketing' );
+				: esc_html__( 'No key is stored yet. Leave blank if you do not want to configure this provider.', 'kukin-ai-marketing' );
 			?>
 		</p>
 		<?php
@@ -205,7 +254,7 @@ final class KUKIN_AI_Marketing_Admin {
 				?>
 			</form>
 			<hr />
-			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.1.0 — <?php esc_html_e( 'settings foundation only; no AI requests or content publishing are performed.', 'kukin-ai-marketing' ); ?></p>
+			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.1.1 — <?php esc_html_e( 'settings foundation only; no AI requests or content publishing are performed.', 'kukin-ai-marketing' ); ?></p>
 		</div>
 		<?php
 	}
