@@ -25,6 +25,8 @@ final class KUKIN_AI_Marketing_Insights {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'add_meta_boxes' ) );
 		add_action( 'save_post_' . self::POST_TYPE, array( __CLASS__, 'save_fields' ), 10, 2 );
 		add_action( 'transition_post_status', array( __CLASS__, 'sync_published_stage' ), 10, 3 );
+		add_filter( 'wp_insert_post_data', array( __CLASS__, 'require_approval_before_publish' ), 10, 2 );
+		add_action( 'admin_notices', array( __CLASS__, 'render_approval_notice' ) );
 	}
 
 	/**
@@ -220,6 +222,69 @@ final class KUKIN_AI_Marketing_Insights {
 				update_post_meta( $post_id, '_kukin_insight_stage', $stage );
 			}
 		}
+	}
+
+	/**
+	 * Prevent first-time publication unless the Insight has been approved.
+	 *
+	 * Existing published Insights may still be updated normally.
+	 *
+	 * @param array $data    Sanitized post data.
+	 * @param array $postarr Original post array.
+	 * @return array
+	 */
+	public static function require_approval_before_publish( $data, $postarr ) {
+		if ( self::POST_TYPE !== $data['post_type'] || 'publish' !== $data['post_status'] ) {
+			return $data;
+		}
+
+		$post_id = isset( $postarr['ID'] ) ? absint( $postarr['ID'] ) : 0;
+		if ( $post_id && 'publish' === get_post_status( $post_id ) ) {
+			return $data;
+		}
+
+		$stage = $post_id ? get_post_meta( $post_id, '_kukin_insight_stage', true ) : '';
+
+		if (
+			isset( $_POST[ self::NONCE_NAME ], $_POST['_kukin_insight_stage'] ) &&
+			is_scalar( $_POST[ self::NONCE_NAME ] ) &&
+			is_scalar( $_POST['_kukin_insight_stage'] ) &&
+			wp_verify_nonce(
+				sanitize_text_field( wp_unslash( $_POST[ self::NONCE_NAME ] ) ),
+				self::NONCE_ACTION
+			) &&
+			current_user_can( 'edit_post', $post_id )
+		) {
+			$stage = sanitize_key( wp_unslash( $_POST['_kukin_insight_stage'] ) );
+		}
+
+		if ( 'approved' !== $stage ) {
+			$data['post_status'] = 'draft';
+
+			$user_id = get_current_user_id();
+			if ( $user_id ) {
+				set_transient( 'kukin_insight_approval_required_' . $user_id, 1, MINUTE_IN_SECONDS );
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Explain why WordPress kept an Insight in Draft status.
+	 *
+	 * @return void
+	 */
+	public static function render_approval_notice() {
+		$user_id = get_current_user_id();
+		if ( ! $user_id || ! get_transient( 'kukin_insight_approval_required_' . $user_id ) ) {
+			return;
+		}
+
+		delete_transient( 'kukin_insight_approval_required_' . $user_id );
+		echo '<div class="notice notice-warning is-dismissible"><p>' .
+		esc_html__( 'This Insight was kept as a draft. Move its editorial stage to Approved before publishing it.', 'kukin-ai-marketing' ) .
+		'</p></div>';
 	}
 
 	/**
