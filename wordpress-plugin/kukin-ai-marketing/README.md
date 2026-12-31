@@ -1,32 +1,47 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.1.1
+Version: 0.2.0
 
 This is the source for the KUKIN WordPress AI Marketing plugin.
 
-## Foundation release
+## Current foundation
 
 - Adds a private **AI Marketing** menu for administrators.
 - Provides a Gemini / OpenAI active-provider selector.
 - Stores Gemini and OpenAI API keys in separate settings fields.
 - Preserves each stored key when its password field is left blank.
+- Adds an **Insights** content workspace inside the AI Marketing menu.
+- Stores English and Spanish titles, body content, and SEO metadata separately in each Insight record.
+- Keeps dedicated, read-only fields for the original AI output in both languages. These snapshots will be populated by the future generation module.
+- Adds editorial stages: Generated, Draft, Edited, Reviewed, Approved, and Published.
+- Synchronizes the Published stage with WordPress's deliberate Publish action.
+- Keeps the custom post type out of the WordPress front end for now; it is an admin workspace and REST-enabled for a later controlled Hugo integration.
 - Does not make AI API requests.
-- Does not create, edit, or publish Insights content.
 - Does not modify WooCommerce products or ACF product fields.
+
+## Editorial and publishing safeguards
+
+- New Insights use WordPress draft status unless an administrator deliberately publishes them.
+- The editorial stage is separate from the native WordPress post status.
+- The Published stage is set when the WordPress post is actually published.
+- English and Spanish content are stored in separate metadata fields and do not overwrite one another.
+- Original AI output is separate from editable content and is not editable in the current interface.
+- The plugin does not automatically publish or deploy the Hugo website.
 
 ## Security notes
 
 - Settings are registered through the WordPress Settings API.
-- The page requires the `manage_options` capability.
+- The settings page requires the `manage_options` capability.
 - WordPress Settings API nonces are used by the settings form.
 - API keys are not rendered back into the page.
 - API keys are currently stored in the WordPress options database without application-level encryption. Restrict database and administrator access, and never commit real keys or paste them into source code, GitHub issues, or chat.
+- Insight field saves check the WordPress nonce and the current user's post-edit capability.
 - Future provider code must not expose keys through REST responses, front-end output, or logs.
 
-## Planned next stages
+## Next stages
 
-1. Add a private Insights content type and editorial workflow.
+1. Test the content workspace on a non-production WordPress staging site.
 2. Add provider adapters for Gemini and OpenAI.
 3. Add AI generation with original-output preservation.
-4. Add bilingual editing and human approval before publishing.
-5. Package and test the plugin on a staging WordPress site before production use.
+4. Add bilingual editing assistance and editorial review controls.
+5. Add a controlled export/API contract for Hugo, followed by end-to-end staging tests.
