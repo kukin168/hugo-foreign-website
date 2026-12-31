@@ -254,7 +254,7 @@ final class KUKIN_AI_Marketing_Admin {
 				?>
 			</form>
 			<hr />
-			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.1.1 — <?php esc_html_e( 'settings foundation only; no AI requests or content publishing are performed.', 'kukin-ai-marketing' ); ?></p>
+			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.2.0 — <?php esc_html_e( 'Insights content workspace foundation; AI generation is not enabled yet.', 'kukin-ai-marketing' ); ?></p>
 		</div>
 		<?php
 	}
