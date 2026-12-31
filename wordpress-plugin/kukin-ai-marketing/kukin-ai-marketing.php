@@ -19,6 +19,7 @@ define( 'KUKIN_AI_MARKETING_PATH', plugin_dir_path( __FILE__ ) );
 
 require_once KUKIN_AI_MARKETING_PATH . 'includes/class-kukin-ai-admin.php';
 require_once KUKIN_AI_MARKETING_PATH . 'includes/class-kukin-ai-insights.php';
+require_once KUKIN_AI_MARKETING_PATH . 'includes/class-kukin-ai-provider.php';
 
 add_action(
 	'plugins_loaded',
