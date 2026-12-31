@@ -16,7 +16,10 @@ This is the source for the KUKIN WordPress AI Marketing plugin.
 - Adds editorial stages: Generated, Draft, Edited, Reviewed, Approved, and Published.
 - Synchronizes the Published stage with WordPress's deliberate Publish action.
 - Keeps the custom post type out of the WordPress front end for now; it is an admin workspace and REST-enabled for a later controlled Hugo integration.
-- Does not make AI API requests.
+- Includes a server-side Gemini provider adapter using the official Gemini REST `generateContent` endpoint and the `x-goog-api-key` request header.
+- The provider adapter is not yet connected to an admin generation button and has not made a live API request.
+- Provider errors are returned as generic messages; raw provider response bodies and API keys are not exposed in the UI.
+- Does not yet make AI API requests during normal page loads or save operations.
 - Does not modify WooCommerce products or ACF product fields.
 
 ## Editorial and publishing safeguards
