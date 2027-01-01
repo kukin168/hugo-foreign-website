@@ -582,7 +582,7 @@ final class KUKIN_AI_Marketing_Admin {
 				<?php submit_button( __( 'Test Gemini connection', 'kukin-ai-marketing' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<hr />
-			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.4.1 — <?php esc_html_e( 'Bilingual product-copy generation and editable marketing image selection are available in Product Generator.', 'kukin-ai-marketing' ); ?></p>
+			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.5.0 — <?php esc_html_e( 'Bilingual product-copy generation and editable marketing image selection are available in Product Generator.', 'kukin-ai-marketing' ); ?></p>
 		</div>
 		<?php
 	}
