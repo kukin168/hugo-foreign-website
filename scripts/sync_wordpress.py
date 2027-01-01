@@ -294,6 +294,12 @@ def main():
         else:
             media_incomplete.add(pid)
 
+    # Remove cached galleries for products no longer published.
+    for cached_product_id in list(media):
+        if int(cached_product_id) not in products:
+            media.pop(cached_product_id, None)
+            media_incomplete.discard(int(cached_product_id))
+
     # Validate every published product has an image record before writing.
     missing = [pid for pid in products if str(pid) not in media]
     if missing:
