@@ -65,6 +65,24 @@ jobs:
           chmod 600 "$HOME/.ssh/known_hosts"
           ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
 
+      - name: Persist incoming WordPress event before processing
+        if: github.event_name == 'repository_dispatch'
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+          REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
+          REMOTE_PENDING="${REMOTE_ROOT}/.private/kukin-sync/pending"
+          scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "$GITHUB_EVENT_PATH" "${HOSTINGER_USER}@${HOSTINGER_HOST}:/tmp/kukin-event-${GITHUB_RUN_ID}.json"
+          ssh -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
+            "mkdir -p '${REMOTE_PENDING}' && mv '/tmp/kukin-event-${GITHUB_RUN_ID}.json' '${REMOTE_PENDING}/event-${GITHUB_RUN_ID}.json'"
+
       - name: Restore persistent WordPress snapshot and WebP cache
         env:
           HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
@@ -139,6 +157,8 @@ jobs:
           set -euo pipefail
           REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
           REMOTE_STATE="${REMOTE_ROOT}/.private/kukin-sync"
+          # All pending events have now been incorporated into the validated snapshot.
+          rm -rf .private/kukin-sync/pending
           tar -czf .private/kukin-sync-upload.tgz -C .private/kukin-sync .
           scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
@@ -146,7 +166,15 @@ jobs:
           ssh -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_PORT" \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
-            "mkdir -p '${REMOTE_STATE}' && tar -xzf /tmp/kukin-sync-upload.tgz -C '${REMOTE_STATE}' && rm -f /tmp/kukin-sync-upload.tgz"
+            "REMOTE_PARENT='/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html/.private'; \
+             rm -rf \"${REMOTE_PARENT}/kukin-sync.next\"; \
+             mkdir -p \"${REMOTE_PARENT}/kukin-sync.next\"; \
+             tar -xzf /tmp/kukin-sync-upload.tgz -C \"${REMOTE_PARENT}/kukin-sync.next\"; \
+             rm -rf \"${REMOTE_PARENT}/kukin-sync.previous\"; \
+             if [ -d '${REMOTE_STATE}' ]; then mv '${REMOTE_STATE}' \"${REMOTE_PARENT}/kukin-sync.previous\"; fi; \
+             mv \"${REMOTE_PARENT}/kukin-sync.next\" '${REMOTE_STATE}'; \
+             rm -rf \"${REMOTE_PARENT}/kukin-sync.previous\"; \
+             rm -f /tmp/kukin-sync-upload.tgz"
           rm .private/kukin-sync-upload.tgz
 
       - name: Upload build artifact
