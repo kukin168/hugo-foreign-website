@@ -11,7 +11,10 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	const LIVE_TYPE  = 'kukin_insight';
 
 	public static function init() {
+		add_action( 'init', array( __CLASS__, 'remove_native_editor' ), 99 );
 		add_action( 'add_meta_boxes', array( __CLASS__, 'register_editor_boxes' ), 99 );
+		add_action( 'added_post_meta', array( __CLASS__, 'initialize_generated_draft' ), 10, 4 );
+		add_action( 'admin_notices', array( __CLASS__, 'render_workflow_notice' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_editor_assets' ) );
 		add_action( 'save_post_' . self::DRAFT_TYPE, array( __CLASS__, 'save_editor_fields' ), 20, 2 );
 		add_action( 'save_post_' . self::LIVE_TYPE, array( __CLASS__, 'save_editor_fields' ), 20, 2 );
@@ -28,6 +31,36 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		add_filter( 'wp_untrash_post_status', array( __CLASS__, 'restore_as_draft' ), 10, 3 );
 		add_action( 'transition_post_status', array( __CLASS__, 'capture_publish_action' ), 20, 3 );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_export_route' ) );
+	}
+
+	public static function remove_native_editor() {
+		remove_post_type_support( self::DRAFT_TYPE, 'editor' );
+		remove_post_type_support( self::LIVE_TYPE, 'editor' );
+	}
+
+	public static function initialize_generated_draft( $meta_id, $post_id, $meta_key, $meta_value ) {
+		if ( '_kukin_ai_original_product_copy' !== $meta_key || ! is_array( $meta_value ) || self::DRAFT_TYPE !== get_post_type( $post_id ) ) { return; }
+		if ( ! empty( $meta_value['title_en'] ) ) {
+			wp_update_post( array( 'ID' => $post_id, 'post_title' => sanitize_text_field( $meta_value['title_en'] ) ) );
+		}
+		foreach ( array( 'en', 'es' ) as $lang ) {
+			$body = '';
+			$short = isset( $meta_value['short_copy_' . $lang] ) ? trim( (string) $meta_value['short_copy_' . $lang] ) : '';
+			$long = isset( $meta_value['long_copy_' . $lang] ) ? (string) $meta_value['long_copy_' . $lang] : '';
+			if ( '' !== $short ) { $body .= '<p>' . esc_html( $short ) . '</p>'; }
+			$body .= wp_kses_post( $long );
+			update_post_meta( $post_id, '_kukin_article_content_' . $lang, $body );
+		}
+		if ( ! get_post_meta( $post_id, '_kukin_draft_bucket', true ) ) { update_post_meta( $post_id, '_kukin_draft_bucket', 'en' ); }
+	}
+
+	public static function render_workflow_notice() {
+		$user_id = get_current_user_id();
+		if ( ! $user_id ) { return; }
+		$key = 'kukin_article_publish_language_notice_' . $user_id;
+		if ( ! get_transient( $key ) ) { return; }
+		delete_transient( $key );
+		echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__( 'This article was kept as a draft. Before publishing, keep exactly one language: remove the other language content and its SEO fields, then save and publish again.', 'kukin-ai-marketing' ) . '</p></div>';
 	}
 
 	public static function enqueue_editor_assets( $hook ) {
@@ -264,7 +297,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		if ( self::DRAFT_TYPE === $type && isset( $_GET['kukin_bucket'] ) ) {
 			$bucket = sanitize_key( wp_unslash( $_GET['kukin_bucket'] ) );
 			if ( in_array( $bucket, array( 'en', 'es' ), true ) ) {
-				$query->set( 'meta_query', array( array( 'key' => '_kukin_draft_bucket', 'value' => $bucket ) ) );
+				$query->set( 'meta_query', array( 'relation' => 'OR', array( 'key' => '_kukin_draft_bucket', 'value' => $bucket ), array( 'key' => '_kukin_draft_bucket', 'compare' => 'NOT EXISTS' ) ) );
 			}
 		}
 		if ( self::LIVE_TYPE === $type && isset( $_GET['kukin_bucket'] ) ) {
@@ -311,7 +344,11 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		if ( self::DRAFT_TYPE !== $post->post_type || 'publish' !== $new_status || 'publish' === $old_status ) { return; }
 		$en = trim( (string) get_post_meta( $post->ID, '_kukin_article_content_en', true ) );
 		$es = trim( (string) get_post_meta( $post->ID, '_kukin_article_content_es', true ) );
-		if ( ( '' === $en && '' === $es ) || ( '' !== $en && '' !== $es ) ) {
+		$seo_en = get_post_meta( $post->ID, '_kukin_product_seo_en', true );
+		$seo_es = get_post_meta( $post->ID, '_kukin_product_seo_es', true );
+		$has_en_seo = is_array( $seo_en ) && ( ! empty( $seo_en['title'] ) || ! empty( $seo_en['description'] ) || ! empty( $seo_en['keywords'] ) || ! empty( $seo_en['image_alt'] ) );
+		$has_es_seo = is_array( $seo_es ) && ( ! empty( $seo_es['title'] ) || ! empty( $seo_es['description'] ) || ! empty( $seo_es['keywords'] ) || ! empty( $seo_es['image_alt'] ) );
+		if ( ( '' === $en && '' === $es ) || ( '' !== $en && '' !== $es ) || ( '' !== $en && $has_es_seo ) || ( '' !== $es && $has_en_seo ) ) {
 			wp_update_post( array( 'ID' => $post->ID, 'post_status' => 'draft' ) );
 			set_transient( 'kukin_article_publish_language_notice_' . get_current_user_id(), 1, MINUTE_IN_SECONDS );
 			return;
