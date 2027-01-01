@@ -34,6 +34,22 @@ jobs:
       - name: Verify Hugo version
         run: hugo version
 
+      - name: Prepare isolated empty WordPress snapshot fixture
+        run: |
+          set -euo pipefail
+          mkdir -p data/kukin
+          printf '[]\\n' > data/kukin/products.json
+          cat > data/kukin/categories.json <<'JSON'
+          [
+            {"id": 1, "parent": 0, "slug": "mannequins", "name": "Mannequins"},
+            {"id": 2, "parent": 0, "slug": "shoe-trees", "name": "Shoe Trees"},
+            {"id": 3, "parent": 0, "slug": "hangers", "name": "Hangers"},
+            {"id": 4, "parent": 0, "slug": "wood-crafts", "name": "Wood Crafts"},
+            {"id": 5, "parent": 0, "slug": "wooden-housewares", "name": "Wooden Housewares"}
+          ]
+          JSON
+          printf '{}\\n' > data/kukin/media.json
+
       - name: Build website
         env:
           HUGO_ENVIRONMENT: production
