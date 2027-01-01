@@ -13,6 +13,7 @@ from PIL import Image, UnidentifiedImageError
 
 PUBLIC_DIR = Path("public")
 OUTPUT_DIR = PUBLIC_DIR / "images" / "products"
+CACHE_DIR = Path(".private/kukin-sync/webp")
 
 ALLOWED_HOST = "www.happymannequin.com"
 ALLOWED_PREFIX = "/cms/wp-content/uploads/"
@@ -112,9 +113,12 @@ def convert_image(url, output_dir):
 
     filename = hashlib.sha256(url.encode("utf-8")).hexdigest()[:20] + ".webp"
     output_dir.mkdir(parents=True, exist_ok=True)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
     output_path = output_dir / filename
+    cache_path = CACHE_DIR / filename
     output_path.write_bytes(webp_data)
+    cache_path.write_bytes(webp_data)
 
     return "/images/products/" + filename, len(data), len(webp_data)
 
@@ -147,11 +151,10 @@ def main():
         print("No eligible WordPress JPG/JPEG/PNG images found.")
         return 0
 
-    # Only generated output is cleaned; source images remain untouched.
-    if OUTPUT_DIR.exists():
-        for old_file in OUTPUT_DIR.iterdir():
-            if old_file.is_file():
-                old_file.unlink()
+    # The public output is rebuilt cleanly; copy only cache entries referenced
+    # by the current HTML, so removed product images do not get republished.
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
     replacements = {}
     success_count = 0
@@ -159,6 +162,16 @@ def main():
 
     for url in sorted(urls):
         try:
+            filename = hashlib.sha256(url.encode("utf-8")).hexdigest()[:20] + ".webp"
+            cached_output = CACHE_DIR / filename
+            public_output = OUTPUT_DIR / filename
+            if cached_output.is_file() and cached_output.stat().st_size > 0:
+                public_output.write_bytes(cached_output.read_bytes())
+                replacements[url] = "/images/products/" + filename
+                success_count += 1
+                print(f"CACHE: {urlsplit(url).path.split('/')[-1]}")
+                continue
+
             local_url, original_size, webp_size = convert_image(url, OUTPUT_DIR)
             replacements[url] = local_url
             success_count += 1
@@ -198,6 +211,16 @@ def main():
     print(f"Successfully converted: {success_count}")
     print(f"Failed; original URLs retained: {failure_count}")
     print(f"HTML files updated: {changed_files}")
+    active_cache_names = {
+        hashlib.sha256(url.encode("utf-8")).hexdigest()[:20] + ".webp"
+        for url in urls
+    }
+    pruned = 0
+    for cached_file in CACHE_DIR.glob("*.webp"):
+        if cached_file.name not in active_cache_names:
+            cached_file.unlink()
+            pruned += 1
+    print(f"Unused persistent WebP cache entries pruned: {pruned}")
     print(f"WebP output directory: {OUTPUT_DIR}")
 
     print("==================================")
