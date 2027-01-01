@@ -59,9 +59,9 @@ jobs:
           set -euo pipefail
           mkdir -p "$HOME/.ssh" .private/kukin-sync
           chmod 700 "$HOME/.ssh"
-          printf '%s\\n' "$HOSTINGER_SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > "$HOME/.ssh/id_ed25519"
           chmod 600 "$HOME/.ssh/id_ed25519"
-          printf '%s\\n' "$HOSTINGER_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
 
@@ -74,12 +74,12 @@ jobs:
           set -euo pipefail
           REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
           REMOTE_STATE="${REMOTE_ROOT}/.private/kukin-sync"
-          ssh -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_PORT" \\
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
-            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \\
+          ssh -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
             "mkdir -p '${REMOTE_STATE}' && tar -czf /tmp/kukin-sync-state.tgz -C '${REMOTE_STATE}' ."
-          scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \\
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
+          scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}:/tmp/kukin-sync-state.tgz" .private/kukin-sync-state.tgz
           tar -xzf .private/kukin-sync-state.tgz -C .private/kukin-sync
           rm .private/kukin-sync-state.tgz
@@ -140,12 +140,12 @@ jobs:
           REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
           REMOTE_STATE="${REMOTE_ROOT}/.private/kukin-sync"
           tar -czf .private/kukin-sync-upload.tgz -C .private/kukin-sync .
-          scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \\
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
+          scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             .private/kukin-sync-upload.tgz "${HOSTINGER_USER}@${HOSTINGER_HOST}:/tmp/kukin-sync-upload.tgz"
-          ssh -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_PORT" \\
-            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
-            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \\
+          ssh -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_PORT" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
             "mkdir -p '${REMOTE_STATE}' && tar -xzf /tmp/kukin-sync-upload.tgz -C '${REMOTE_STATE}' && rm -f /tmp/kukin-sync-upload.tgz"
           rm .private/kukin-sync-upload.tgz
 
