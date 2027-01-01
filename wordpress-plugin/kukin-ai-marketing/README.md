@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.4.0
+Version: 0.4.1
 
 This is the source for the KUKIN WordPress AI Marketing plugin.
 
@@ -62,3 +62,15 @@ This is the source for the KUKIN WordPress AI Marketing plugin.
 - Preserves original structured AI output privately for traceability.
 - Adds product category and keyword filters to the product selector.
 - Generated copy remains a private draft and does not modify WooCommerce or ACF product data.
+
+
+## Version 0.4.1
+
+- Adds a selectable marketing image gallery to each product-copy draft.
+- Loads the original WooCommerce product images into the draft; administrators can remove individual images from the draft without deleting the original product images or Media Library attachments.
+- Allows additional images to be selected from the WordPress Media Library.
+- Supports drag-and-drop ordering of selected images.
+- Stores attachment IDs so image selections remain stable and can be edited again.
+- Keeps one shared English and one shared Spanish product-level image ALT field for all selected images, matching the product-detail-page convention.
+- Separates metabox rendering and save handling, and retains nonce and capability checks.
+- Does not overwrite WooCommerce or ACF product data.
