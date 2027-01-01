@@ -148,6 +148,7 @@ def main():
         raise RuntimeError("Persisted sync state is malformed; refusing to overwrite it")
 
     products = {int(p["id"]): p for p in products_list if isinstance(p, dict) and p.get("id")}
+    old_products = dict(products)
     event = json.loads(os.environ.get("GITHUB_EVENT_PATH", "{}") and Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8")) if os.environ.get("GITHUB_EVENT_PATH") else {}
     payload = event.get("client_payload", {}) if isinstance(event, dict) else {}
     reasons = set(payload.get("reasons", []))
@@ -208,6 +209,32 @@ def main():
             media_refresh_ids.update(product_ids)
         # Attachment IDs are diagnostic/event context; product_ids from the
         # webhook are the authoritative reverse associations.
+    # Detect image relationship changes during product saves and weekly
+    # reconciliation, without refreshing galleries for ordinary SEO/text edits.
+    def media_signature(product):
+        if not isinstance(product, dict):
+            return None
+        meta = product.get("meta_data") or []
+        gallery_meta = []
+        if isinstance(meta, list):
+            gallery_meta = sorted(
+                (str(item.get("key")), str(item.get("value")))
+                for item in meta
+                if isinstance(item, dict) and item.get("key") in ("_product_image_gallery", "_thumbnail_id")
+            )
+        return json.dumps({
+            "featured_media": product.get("featured_media"),
+            "images": product.get("images"),
+            "gallery_meta": gallery_meta,
+        }, sort_keys=True, ensure_ascii=False)
+
+    compare_ids = set(product_ids)
+    if reconcile_products:
+        compare_ids.update(products.keys())
+    for pid in compare_ids:
+        if pid in products and media_signature(old_products.get(pid)) != media_signature(products.get(pid)):
+            media_refresh_ids.add(pid)
+
     # A newly published product or a previously incomplete cache entry must
     # receive its gallery even when the webhook reason is only a status change.
     media_refresh_ids.update(pid for pid in product_ids if pid in products and str(pid) not in media)
