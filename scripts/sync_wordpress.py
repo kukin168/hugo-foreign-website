@@ -130,6 +130,7 @@ def main():
     parser.add_argument("--state-dir", default=".private/kukin-sync")
     parser.add_argument("--data-dir", default="data/kukin")
     parser.add_argument("--full", action="store_true", help="Reconcile all products and media; unchanged media is still cached downstream")
+    parser.add_argument("--reconcile-products", action="store_true", help="Reconcile all product records without refreshing unchanged galleries")
     args = parser.parse_args()
 
     state_dir, data_dir = Path(args.state_dir), Path(args.data_dir)
@@ -157,12 +158,13 @@ def main():
 
     bootstrap = not bool(meta.get("initialized"))
     full = args.full or bootstrap or "product_category_changed" in reasons or "product_category_deleted" in reasons
+    reconcile_products = args.reconcile_products or full
     cutoff = utc_now()
     print(f"Sync cutoff UTC: {cutoff}")
     print(f"Bootstrap={bootstrap}; full={full}; event reasons={sorted(reasons)}")
     print(f"Event product IDs={sorted(product_ids)} attachment IDs={sorted(attachment_ids)} category IDs={sorted(category_ids)}")
 
-    if full:
+    if reconcile_products:
         fresh_products = fetch_collection("/wp/v2/product")
         products = {int(p["id"]): p for p in fresh_products if p.get("id") and p.get("status") == "publish"}
         categories = fetch_collection("/wp/v2/product_cat")
