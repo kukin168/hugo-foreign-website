@@ -347,7 +347,7 @@ final class KUKIN_AI_Marketing_Admin {
 		$images = array();
 		$image_ids = array_unique( array_filter( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) ) );
 		foreach ( array_slice( $image_ids, 0, 8 ) as $image_id ) {
-			$images[] = array( 'url' => wp_get_attachment_url( $image_id ), 'alt' => get_post_meta( $image_id, '_wp_attachment_image_alt', true ) );
+			$images[] = array( 'id' => absint( $image_id ), 'url' => wp_get_attachment_url( $image_id ), 'alt' => get_post_meta( $image_id, '_wp_attachment_image_alt', true ) );
 		}
 		$source = array(
 			'id' => $product_id,
@@ -501,7 +501,7 @@ final class KUKIN_AI_Marketing_Admin {
 				<?php submit_button( __( 'Test Gemini connection', 'kukin-ai-marketing' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<hr />
-			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.3.0 — <?php esc_html_e( 'Bilingual product-copy generation is available in Product Generator.', 'kukin-ai-marketing' ); ?></p>
+			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.4.1 — <?php esc_html_e( 'Bilingual product-copy generation and editable marketing image selection are available in Product Generator.', 'kukin-ai-marketing' ); ?></p>
 		</div>
 		<?php
 	}
