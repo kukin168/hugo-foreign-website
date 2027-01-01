@@ -9,8 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 add_action( 'init', static function () {
 	register_post_type( 'kukin_product_copy', array(
 		'labels' => array(
-			'name' => __( 'Product Copy Drafts', 'kukin-ai-marketing' ),
-			'singular_name' => __( 'Product Copy Draft', 'kukin-ai-marketing' ),
+			'name' => __( 'Article Drafts', 'kukin-ai-marketing' ),
+			'singular_name' => __( 'Article Draft', 'kukin-ai-marketing' ),
 			'menu_name' => __( 'Product Copy Drafts', 'kukin-ai-marketing' ),
 		),
 		'public' => false,
