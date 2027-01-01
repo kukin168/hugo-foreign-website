@@ -207,7 +207,11 @@ def main():
             media = {}
             product_ids.update(products.keys())
     elif product_ids:
+        requested_product_ids = sorted(product_ids)
+        print(f"WordPress product records requested: {len(requested_product_ids)}; IDs={requested_product_ids}")
         changed = fetch_products_by_ids(product_ids)
+        fetched_product_ids = sorted(int(p["id"]) for p in changed if isinstance(p, dict) and p.get("id"))
+        print(f"WordPress product records returned: {len(fetched_product_ids)}; IDs={fetched_product_ids}")
         found = set()
         for p in changed:
             pid = int(p["id"])
@@ -272,6 +276,7 @@ def main():
     # receive its gallery even when the webhook reason is only a status change.
     media_refresh_ids.update(pid for pid in product_ids if pid in products and str(pid) not in media)
 
+    print(f"Product galleries scheduled for refresh: {len(media_refresh_ids)}; IDs={sorted(media_refresh_ids)}")
     for pid in sorted(media_refresh_ids):
         product = products.get(pid)
         if not product:
