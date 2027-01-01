@@ -159,6 +159,8 @@ def main():
     replacements = {}
     success_count = 0
     failure_count = 0
+    cache_hit_count = 0
+    downloaded_count = 0
 
     for url in sorted(urls):
         try:
@@ -169,12 +171,14 @@ def main():
                 public_output.write_bytes(cached_output.read_bytes())
                 replacements[url] = "/images/products/" + filename
                 success_count += 1
+                cache_hit_count += 1
                 print(f"CACHE: {urlsplit(url).path.split('/')[-1]}")
                 continue
 
             local_url, original_size, webp_size = convert_image(url, OUTPUT_DIR)
             replacements[url] = local_url
             success_count += 1
+            downloaded_count += 1
 
             reduction = (1 - webp_size / original_size) * 100
             print(
@@ -209,6 +213,8 @@ def main():
     print(f"HTML files scanned: {len(html_files)}")
     print(f"Unique images found: {len(urls)}")
     print(f"Successfully converted: {success_count}")
+    print(f"Persistent WebP cache hits (no download): {cache_hit_count}")
+    print(f"Images downloaded and converted this run: {downloaded_count}")
     print(f"Failed; original URLs retained: {failure_count}")
     print(f"HTML files updated: {changed_files}")
     active_cache_names = {
