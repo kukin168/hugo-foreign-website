@@ -52,6 +52,16 @@ final class KUKIN_AI_Marketing_Admin {
 			'dashicons-edit-page',
 			58
 		);
+
+		// Make the parent menu's first destination the settings page, not Insights.
+		add_submenu_page(
+			'kukin-ai-marketing',
+			__( 'AI Marketing Settings', 'kukin-ai-marketing' ),
+			__( 'Settings', 'kukin-ai-marketing' ),
+			'manage_options',
+			'kukin-ai-marketing',
+			array( $this, 'render_settings_page' )
+		);
 	}
 
 	/**
@@ -163,7 +173,7 @@ final class KUKIN_AI_Marketing_Admin {
 	public function render_provider_description() {
 		echo '<p>';
 		echo esc_html__(
-			'Choose the active AI service. Gemini and OpenAI keys are stored separately. API requests are not enabled in this foundation release.',
+			'Choose the active AI service. Gemini and OpenAI keys are stored separately. The Gemini connection test sends a small request only when you click its test button.',
 			'kukin-ai-marketing'
 		);
 		echo '</p>';
@@ -269,6 +279,9 @@ final class KUKIN_AI_Marketing_Admin {
 			}
 
 			$message = $result->get_error_message();
+			if ( is_array( $error_data ) && isset( $error_data['status'] ) ) {
+				$message .= ' (HTTP ' . absint( $error_data['status'] ) . ')';
+			}
 			if ( '' !== $transport_code ) {
 				$message .= ' (' . $transport_code . ')';
 			}
@@ -301,6 +314,7 @@ final class KUKIN_AI_Marketing_Admin {
 		<div class="wrap">
 			<h1><?php esc_html_e( 'KUKIN AI Marketing Lite', 'kukin-ai-marketing' ); ?></h1>
 			<p><?php esc_html_e( 'Private workspace foundation for bilingual promotional content and Insights publishing.', 'kukin-ai-marketing' ); ?></p>
+			<?php settings_errors(); ?>
 			<form action="options.php" method="post">
 				<?php
 				settings_fields( 'kukin_ai_marketing' );
