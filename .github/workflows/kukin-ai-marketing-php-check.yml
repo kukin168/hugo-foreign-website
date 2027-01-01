@@ -61,6 +61,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: kukin-ai-marketing-0.4.2
-          path: dist/kukin-ai-marketing-0.4.1.zip
+          path: dist/kukin-ai-marketing-0.4.2.zip
           if-no-files-found: error
           retention-days: 30
