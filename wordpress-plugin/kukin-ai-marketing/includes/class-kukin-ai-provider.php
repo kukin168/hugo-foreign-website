@@ -72,8 +72,9 @@ final class KUKIN_AI_Marketing_Gemini_Provider implements KUKIN_AI_Marketing_Pro
 				),
 			),
 			'generationConfig' => array(
-				'temperature'     => 0.7,
-				'responseMimeType' => 'text/plain',
+				'temperature'      => 0.5,
+				'maxOutputTokens'  => 8192,
+				'responseMimeType' => 'application/json',
 			),
 		);
 
@@ -122,6 +123,14 @@ final class KUKIN_AI_Marketing_Gemini_Provider implements KUKIN_AI_Marketing_Pro
 			return new WP_Error(
 				'kukin_gemini_invalid_response',
 				__( 'Gemini returned an empty or unsupported response.', 'kukin-ai-marketing' )
+			);
+		}
+
+		$finish_reason = isset( $response_body['candidates'][0]['finishReason'] ) ? $response_body['candidates'][0]['finishReason'] : '';
+		if ( 'MAX_TOKENS' === $finish_reason ) {
+			return new WP_Error(
+				'kukin_gemini_output_truncated',
+				__( 'Gemini reached its response-length limit before finishing the bilingual result. Please try again.', 'kukin-ai-marketing' )
 			);
 		}
 
