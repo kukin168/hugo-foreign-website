@@ -371,7 +371,6 @@ final class KUKIN_AI_Marketing_Admin {
 			if ( is_wp_error( $json ) ) {
 				$this->store_product_generation_notice( false, $json->get_error_message() );
 			} else {
-			} else {
 				$post_id = wp_insert_post( array(
 					'post_type' => 'kukin_product_copy',
 					'post_status' => 'draft',
