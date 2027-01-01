@@ -540,7 +540,7 @@ final class KUKIN_AI_Marketing_Admin {
 		<form method="post" action=""><?php wp_nonce_field( 'kukin_ai_generate_product_copy', 'kukin_ai_product_nonce' ); ?>
 		<table class="form-table"><tr><th scope="row"><label for="kukin-ai-product-id"><?php esc_html_e( 'WooCommerce product', 'kukin-ai-marketing' ); ?></label></th><td><select class="regular-text" id="kukin-ai-product-id" name="product_id" required><option value=""><?php esc_html_e( 'Select a product', 'kukin-ai-marketing' ); ?></option><?php foreach ( $products as $product ) : ?><option value="<?php echo esc_attr( $product->get_id() ); ?>"><?php echo esc_html( '#' . $product->get_id() . ' — ' . $product->get_name() ); ?></option><?php endforeach; ?></select></td></tr></table>
 		<input type="hidden" name="kukin_ai_generate_product_copy" value="1" /><?php submit_button( __( 'Generate English + Spanish copy', 'kukin-ai-marketing' ) ); ?></form>
-		<h2><?php esc_html_e( 'Generated product-copy drafts', 'kukin-ai-marketing' ); ?></h2><p><a href="<?php echo esc_url( admin_url( 'edit.php?post_type=kukin_product_copy' ) ); ?>"><?php esc_html_e( 'Open generated drafts', 'kukin-ai-marketing' ); ?></a></p></div>
+		<h2><?php esc_html_e( 'Article Drafts', 'kukin-ai-marketing' ); ?></h2><p><a href="<?php echo esc_url( admin_url( 'edit.php?post_type=kukin_product_copy' ) ); ?>"><?php esc_html_e( 'Open Article Drafts', 'kukin-ai-marketing' ); ?></a></p></div>
 		<?php
 	}
 
