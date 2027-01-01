@@ -233,16 +233,15 @@ def main():
         media_refresh_ids.update(products.keys())
     if reconcile_products:
         media_refresh_ids.update(media_incomplete)
-    else:
-        media_reasons = {
-            "product_published_or_created", "product_restored",
-            "product_image_or_gallery_changed", "product_image_or_gallery_trashed",
-            "product_image_or_gallery_deleted", "product_image_or_gallery_restored",
-        }
-        if reasons & media_reasons:
-            media_refresh_ids.update(product_ids)
-        # Attachment IDs are diagnostic/event context; product_ids from the
-        # webhook are the authoritative reverse associations.
+    media_reasons = {
+        "product_published_or_created", "product_restored",
+        "product_image_or_gallery_changed", "product_image_or_gallery_trashed",
+        "product_image_or_gallery_deleted", "product_image_or_gallery_restored",
+    }
+    if reasons & media_reasons:
+        media_refresh_ids.update(product_ids)
+    # Attachment IDs are diagnostic/event context; product_ids from the
+    # webhook are the authoritative reverse associations.
     # Detect image relationship changes during product saves and weekly
     # reconciliation, without refreshing galleries for ordinary SEO/text edits.
     def media_signature(product):
