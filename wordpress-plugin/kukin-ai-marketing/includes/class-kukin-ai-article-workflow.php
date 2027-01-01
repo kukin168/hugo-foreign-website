@@ -31,6 +31,8 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		add_filter( 'manage_' . self::LIVE_TYPE . '_posts_columns', array( __CLASS__, 'insight_columns' ) );
 		add_action( 'manage_' . self::LIVE_TYPE . '_posts_custom_column', array( __CLASS__, 'render_insight_column' ), 10, 2 );
 		add_filter( 'wp_untrash_post_status', array( __CLASS__, 'restore_as_draft' ), 10, 3 );
+		add_action( 'untrash_post', array( __CLASS__, 'restore_insight_to_drafts' ) );
+		add_filter( 'bulk_actions-edit-' . self::LIVE_TYPE, array( __CLASS__, 'remove_insight_trash_bulk_action' ) );
 		add_action( 'transition_post_status', array( __CLASS__, 'capture_publish_action' ), 20, 3 );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_export_route' ) );
 	}
@@ -428,6 +430,19 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 			$post = get_post( $post_id );
 			echo esc_html( get_date_from_gmt( $post->post_modified_gmt, 'Y-m-d H:i' ) );
 		}
+	}
+
+	public static function remove_insight_trash_bulk_action( $actions ) {
+		unset( $actions['trash'], $actions['delete'] );
+		return $actions;
+	}
+
+	public static function restore_insight_to_drafts( $post_id ) {
+		$post = get_post( $post_id );
+		if ( ! $post || self::LIVE_TYPE !== $post->post_type ) { return; }
+		$lang = get_post_meta( $post_id, '_kukin_article_language', true );
+		wp_update_post( array( 'ID' => $post_id, 'post_type' => self::DRAFT_TYPE, 'post_status' => 'draft' ) );
+		update_post_meta( $post_id, '_kukin_draft_bucket', 'es' === $lang ? 'es' : 'en' );
 	}
 
 	public static function restore_as_draft( $new_status, $post_id, $previous_status ) {
