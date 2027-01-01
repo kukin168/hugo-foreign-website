@@ -25,6 +25,9 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
+      - name: Validate Insights sync script syntax
+        run: python3 -m py_compile scripts/sync_insights.py
+
       - name: Install Hugo
         uses: peaceiris/actions-hugo@v3
         with:
