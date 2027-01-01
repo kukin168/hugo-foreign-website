@@ -104,8 +104,14 @@ def fetch_products_by_ids(ids):
 
 def fetch_media_for_product(product):
     product_id = int(product["id"])
-    items = fetch_collection("/wp/v2/media", {"parent": product_id})
     featured_id = int(product.get("featured_media") or 0)
+    try:
+        items = fetch_collection("/wp/v2/media", {"parent": product_id})
+    except Exception as exc:
+        # A transient parent-filter timeout must not block retrieval of a
+        # featured attachment that is available through collection include.
+        print(f"WARNING: Gallery query failed for product {product_id}; trying featured-media include fallback: {exc}", file=sys.stderr)
+        items = []
     if featured_id and not any(int(x.get("id", 0)) == featured_id for x in items):
         # Collection include works on this host even when /media/{id} is slow.
         included = api("/wp/v2/media", {"include": str(featured_id), "per_page": 1})
