@@ -208,6 +208,10 @@ def main():
             media_refresh_ids.update(product_ids)
         # Attachment IDs are diagnostic/event context; product_ids from the
         # webhook are the authoritative reverse associations.
+    # A newly published product or a previously incomplete cache entry must
+    # receive its gallery even when the webhook reason is only a status change.
+    media_refresh_ids.update(pid for pid in product_ids if pid in products and str(pid) not in media)
+
     for pid in sorted(media_refresh_ids):
         product = products.get(pid)
         if not product:
