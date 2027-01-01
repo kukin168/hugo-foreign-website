@@ -169,7 +169,7 @@ jobs:
              rm -rf \"${REMOTE_PARENT}/kukin-sync.next\"; \
              mkdir -p \"${REMOTE_PARENT}/kukin-sync.next\"; \
              tar -xzf /tmp/kukin-sync-upload.tgz -C \"${REMOTE_PARENT}/kukin-sync.next\"; \
-             if [ -d '\${REMOTE_STATE}/pending' ]; then mkdir -p \"\${REMOTE_PARENT}/kukin-sync.next/pending\"; cp -a '\${REMOTE_STATE}/pending/.' \"\${REMOTE_PARENT}/kukin-sync.next/pending/\"; fi; \
+             if [ -d '${REMOTE_STATE}/pending' ]; then mkdir -p \"\${REMOTE_PARENT}/kukin-sync.next/pending\"; cp -a '\${REMOTE_STATE}/pending/.' \"\${REMOTE_PARENT}/kukin-sync.next/pending/\"; fi; \
              rm -rf \"${REMOTE_PARENT}/kukin-sync.previous\"; \
              if [ -d '${REMOTE_STATE}' ]; then mv '${REMOTE_STATE}' \"${REMOTE_PARENT}/kukin-sync.previous\"; fi; \
              mv \"${REMOTE_PARENT}/kukin-sync.next\" '${REMOTE_STATE}'; \
