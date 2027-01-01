@@ -11,7 +11,7 @@ add_action( 'init', static function () {
 		'labels' => array(
 			'name' => __( 'Article Drafts', 'kukin-ai-marketing' ),
 			'singular_name' => __( 'Article Draft', 'kukin-ai-marketing' ),
-			'menu_name' => __( 'Product Copy Drafts', 'kukin-ai-marketing' ),
+			'menu_name' => __( 'Article Drafts', 'kukin-ai-marketing' ),
 		),
 		'public' => false,
 		'show_ui' => true,
