@@ -563,3 +563,15 @@ button, input, textarea { font: inherit; }
 .insights-article .insights-summary { color: var(--muted); font-size: 1.05rem; line-height: 1.7; }
 .insights-article-body { line-height: 1.8; }
 .insights-article-body h2, .insights-article-body h3 { margin-top: 1.7em; }
+
+
+/* KUKIN Insights cards and article imagery */
+.insights-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 28px; }
+.insights-card { min-width: 0; }
+.insights-card-image { display: block; margin-bottom: 14px; overflow: hidden; }
+.insights-card-image img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.insights-hero-image { margin: 24px 0; }
+.insights-hero-image img { display: block; width: 100%; height: auto; max-height: 620px; object-fit: contain; }
+.insights-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px; margin: 28px 0; }
+.insights-gallery figure { margin: 0; }
+.insights-gallery img { display: block; width: 100%; height: auto; }
