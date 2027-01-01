@@ -23,7 +23,7 @@
      3. CREATE PUBLISHED PRODUCT PAGES
 ========================================================= */}}
 
-{{- if and $productFetchOK (eq $productTotal 0) (eq (len $allProducts) 0) -}}
+{{- if eq (len $allProducts) 0 -}}
   {{- warnf "KUKIN: WordPress returned zero products. This is a valid empty product catalogue; no local demo products will be published." -}}
 {{- end -}}
 
