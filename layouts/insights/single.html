@@ -3,6 +3,11 @@
   <header>
     <h1>{{ .Title }}</h1>
     {{ with .Params.description }}<p class="insights-summary">{{ . }}</p>{{ end }}
+    {{ with .Params.featured_image }}
+      <figure class="insights-hero-image">
+        <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="eager">
+      </figure>
+    {{ end }}
   </header>
   <div class="insights-article-body">
     {{ .Content }}
