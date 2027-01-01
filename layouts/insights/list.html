@@ -7,9 +7,14 @@
   <div class="content-width insights-list">
     {{ range .RegularPages.ByDate.Reverse }}
       <article class="insights-card">
+        {{ with .Params.featured_image }}
+          <a class="insights-card-image" href="{{ $.RelPermalink }}" aria-label="{{ $.Title }}">
+            <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy">
+          </a>
+        {{ end }}
         <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
         {{ with .Params.description }}<p>{{ . }}</p>{{ else }}<p>{{ .Summary | plainify }}</p>{{ end }}
-        <a href="{{ .RelPermalink }}">{{ if eq .Site.Language.Lang "es" }}Leer artículo{{ else }}Read article{{ end }} →</a>
+        <a href="{{ .RelPermalink }}">{{ if eq .Site.Language.Lang "es" }}Leer artículo{{ else }}Read Article{{ end }} →</a>
       </article>
     {{ else }}
       <p>{{ if eq .Site.Language.Lang "es" }}Próximamente publicaremos nuevos artículos.{{ else }}New articles will be published here soon.{{ end }}</p>
