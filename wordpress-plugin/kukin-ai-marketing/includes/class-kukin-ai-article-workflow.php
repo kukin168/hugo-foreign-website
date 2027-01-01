@@ -183,6 +183,16 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		echo '</ul>';
 	}
 
+	private static function sync_draft_admin_title( $post_id, $lang ) {
+		$title = get_post_meta( $post_id, '_kukin_article_title_' . $lang, true );
+		if ( ! $title ) { return; }
+		$current = get_the_title( $post_id );
+		$suffix = '';
+		if ( preg_match( '/( COPY(?: \\d+)?)$/', $current, $match ) ) { $suffix = $match[1]; }
+		$display = $title . $suffix;
+		if ( $display !== $current ) { wp_update_post( array( 'ID' => $post_id, 'post_title' => $display, 'post_name' => sanitize_title( $display ) ) ); }
+	}
+
 	public static function save_editor_fields( $post_id, $post ) {
 		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) { return; }
 		if ( ! isset( $_POST['kukin_article_editor_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kukin_article_editor_nonce'] ) ), 'kukin_save_article_editor' ) ) { return; }
@@ -229,6 +239,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 			update_post_meta( $post_id, '_kukin_article_sync_state', 'pending' );
 		}
 		if ( ! get_post_meta( $post_id, '_kukin_draft_bucket', true ) ) { update_post_meta( $post_id, '_kukin_draft_bucket', 'en' ); }
+		if ( self::DRAFT_TYPE === $post->post_type ) { self::sync_draft_admin_title( $post_id, 'es' === get_post_meta( $post_id, '_kukin_draft_bucket', true ) ? 'es' : 'en' ); }
 		if ( '' !== $body ) {
 			remove_action( 'save_post_' . $post->post_type, array( __CLASS__, 'save_editor_fields' ), 20 );
 			wp_update_post( array( 'ID' => $post_id, 'post_content' => $body ) );
@@ -317,6 +328,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		$has_other_seo = is_array( $other_seo ) && ( ! empty( $other_seo['title'] ) || ! empty( $other_seo['description'] ) || ! empty( $other_seo['keywords'] ) || ! empty( $other_seo['image_alt'] ) );
 		if ( '' === $target_content || '' !== $other_content || $has_other_seo ) { wp_die( esc_html__( 'Save a single-language draft with content only in the destination language before moving it.', 'kukin-ai-marketing' ) ); }
 		update_post_meta( $id, '_kukin_draft_bucket', $bucket );
+		self::sync_draft_admin_title( $id, $bucket );
 		self::redirect_list( self::DRAFT_TYPE, $bucket );
 	}
 
