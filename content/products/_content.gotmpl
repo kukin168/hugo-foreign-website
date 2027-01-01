@@ -82,7 +82,7 @@
 
 {{/* Validate that the declared featured image was actually retrieved. */}}
 {{- if and (gt (int $product.featured_media) 0) (not $featuredURL) -}}
-  {{- errorf "KUKIN: Featured image ID %v for product ID %v was not found in the Media API response. Hugo build must stop." $product.featured_media $product.id -}}
+  {{- errorf "KUKIN: Featured image ID %v for product ID %v was not found in the local media snapshot. Hugo build must stop." $product.featured_media $product.id -}}
 {{- end -}}
 
 {{- if eq (len $images) 0 -}}
