@@ -53,6 +53,32 @@ jobs:
           JSON
           printf '{}' > data/kukin/media.json
 
+      - name: Create isolated bilingual Insights fixtures
+        run: |
+          set -euo pipefail
+          cat > content/insights/kukin-ai-fixture-en.md <<'EOF'
+          +++
+          title = "KUKIN English Insights Fixture"
+          slug = "kukin-english-fixture"
+          meta_title = "English Insights Fixture"
+          meta_description = "English fixture description"
+          description = "English fixture excerpt"
+          kukin_ai_generated = true
+          +++
+          This is an English-only Insights fixture.
+          EOF
+          cat > content/insights/kukin-ai-fixture-es.es.md <<'EOF'
+          +++
+          title = "Prueba de Ideas KUKIN"
+          slug = "kukin-spanish-fixture"
+          meta_title_es = "Prueba SEO en español"
+          meta_description_es = "Descripción de prueba en español"
+          description = "Extracto de prueba en español"
+          kukin_ai_generated = true
+          +++
+          Este es un artículo de prueba únicamente en español.
+          EOF
+
       - name: Build website
         env:
           HUGO_ENVIRONMENT: production
@@ -65,3 +91,9 @@ jobs:
           set -euo pipefail
           test -s public/insights/index.html
           test -s public/es/insights/index.html
+          test -s public/insights/kukin-english-fixture/index.html
+          test -s public/es/insights/kukin-spanish-fixture/index.html
+          grep -q "KUKIN English Insights Fixture" public/insights/index.html
+          grep -q "Prueba de Ideas KUKIN" public/es/insights/index.html
+          ! grep -q "Prueba de Ideas KUKIN" public/insights/index.html
+          ! grep -q "KUKIN English Insights Fixture" public/es/insights/index.html
