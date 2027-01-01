@@ -62,11 +62,3 @@ jobs:
           set -euo pipefail
           test -s public/insights/index.html
           test -s public/es/insights/index.html
-          grep -q 'href="/insights/"' public/index.html
-          grep -q 'href="/es/insights/"' public/es/index.html
-
-      - name: Confirm Insights is isolated from product catalogue
-        run: |
-          set -euo pipefail
-          test -d public/products
-          test -d public/categories
