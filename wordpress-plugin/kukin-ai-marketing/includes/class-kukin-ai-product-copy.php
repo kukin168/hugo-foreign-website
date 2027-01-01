@@ -23,6 +23,13 @@ add_action( 'init', static function () {
 	) );
 } );
 
+add_action( 'admin_enqueue_scripts', static function () {
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( $screen && 'kukin_product_copy' === $screen->post_type ) {
+		wp_enqueue_media();
+	}
+} );
+
 add_action( 'add_meta_boxes_kukin_product_copy', static function () {
 	add_meta_box( 'kukin-product-copy-source', __( 'Product images, SEO and review notes', 'kukin-ai-marketing' ), 'kukin_ai_render_product_copy_metabox', 'kukin_product_copy', 'normal', 'high' );
 } );
@@ -34,7 +41,6 @@ add_action( 'add_meta_boxes_kukin_product_copy', static function () {
  * @return void
  */
 function kukin_ai_render_product_copy_metabox( $post ) {
-	wp_enqueue_media();
 	wp_nonce_field( 'kukin_save_product_copy_editorial', 'kukin_product_copy_editorial_nonce' );
 
 	$images = get_post_meta( $post->ID, '_kukin_product_images', true );
