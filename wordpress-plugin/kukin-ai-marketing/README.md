@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.4.1
+Version: 0.4.2
 
 This is the source for the KUKIN WordPress AI Marketing plugin.
 
@@ -65,6 +65,14 @@ This is the source for the KUKIN WordPress AI Marketing plugin.
 
 
 ## Version 0.4.1
+
+## Version 0.4.2
+
+- Requests JSON-formatted output from Gemini and increases the response budget for bilingual product copy.
+- Extracts JSON even when the provider adds surrounding formatting.
+- Accepts valid bilingual main copy when optional SEO, keyword, short-copy or ALT values are blank, deriving safe fallbacks instead of rejecting the entire result.
+- Reports invalid JSON, missing bilingual main copy and provider output truncation with clearer messages.
+- Keeps the shared product-level English and Spanish image ALT fields.
 
 - Adds a selectable marketing image gallery to each product-copy draft.
 - Loads the original WooCommerce product images into the draft; administrators can remove individual images from the draft without deleting the original product images or Media Library attachments.
