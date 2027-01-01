@@ -15,6 +15,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'register_editor_boxes' ), 99 );
 		add_action( 'added_post_meta', array( __CLASS__, 'initialize_generated_draft' ), 10, 4 );
 		add_action( 'admin_notices', array( __CLASS__, 'render_workflow_notice' ) );
+		add_action( 'admin_footer-post.php', array( __CLASS__, 'render_metabox_hide_controls' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_editor_assets' ) );
 		add_action( 'save_post_' . self::DRAFT_TYPE, array( __CLASS__, 'save_editor_fields' ), 20, 2 );
 		add_action( 'save_post_' . self::LIVE_TYPE, array( __CLASS__, 'save_editor_fields' ), 20, 2 );
@@ -342,7 +343,18 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		return $views;
 	}
 
+	public static function render_metabox_hide_controls() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || ! in_array( $screen->post_type, array( self::DRAFT_TYPE, self::LIVE_TYPE ), true ) ) { return; }
+		?>
+		<script>
+		(function(){document.querySelectorAll('#poststuff .postbox').forEach(function(box){if(box.querySelector('.kukin-hide-box'))return;var header=box.querySelector('.postbox-header');if(!header)return;var button=document.createElement('button');button.type='button';button.className='button-link kukin-hide-box';button.textContent='×';button.setAttribute('aria-label','Hide this panel');button.style.cssText='float:right;margin:5px 10px 0 0;font-size:22px;line-height:20px;text-decoration:none';button.addEventListener('click',function(){if(window.postboxes&&typeof postboxes.pbhide==='function'){postboxes.pbhide(box.id);}else{box.style.display='none';}});header.appendChild(button);});})();
+		</script>
+		<?php
+	}
+
 	public static function insight_columns( $columns ) {
+		unset( $columns['date'] );
 		$columns['kukin_last_modified'] = __( 'Last modified', 'kukin-ai-marketing' );
 		return $columns;
 	}
