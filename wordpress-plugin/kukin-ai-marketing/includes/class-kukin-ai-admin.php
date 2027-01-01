@@ -34,6 +34,7 @@ final class KUKIN_AI_Marketing_Admin {
 	private function __construct() {
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
+		add_action( 'admin_init', array( $this, 'handle_gemini_connection_test' ) );
 	}
 
 	/**
@@ -234,6 +235,60 @@ final class KUKIN_AI_Marketing_Admin {
 	}
 
 	/**
+	 * Run an explicit, administrator-only Gemini connection test.
+	 *
+	 * The test sends a tiny prompt and never saves the returned text.
+	 *
+	 * @return void
+	 */
+	public function handle_gemini_connection_test() {
+		if ( ! is_admin() || ! isset( $_POST['kukin_ai_test_gemini'] ) ) {
+			return;
+		}
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to test the AI provider.', 'kukin-ai-marketing' ) );
+		}
+
+		$nonce = isset( $_POST['kukin_ai_test_gemini_nonce'] )
+			? sanitize_text_field( wp_unslash( $_POST['kukin_ai_test_gemini_nonce'] ) )
+			: '';
+
+		if ( ! wp_verify_nonce( $nonce, 'kukin_ai_test_gemini_action' ) ) {
+			wp_die( esc_html__( 'The connection test request could not be verified. Please reload the page and try again.', 'kukin-ai-marketing' ) );
+		}
+
+		$provider = new KUKIN_AI_Marketing_Gemini_Provider();
+		$result   = $provider->generate( 'Reply with exactly: KUKIN GEMINI CONNECTION OK' );
+
+		if ( is_wp_error( $result ) ) {
+			$transport_code = '';
+			$error_data     = $result->get_error_data();
+			if ( is_array( $error_data ) && isset( $error_data['transport_code'] ) ) {
+				$transport_code = sanitize_key( $error_data['transport_code'] );
+			}
+
+			$message = $result->get_error_message();
+			if ( '' !== $transport_code ) {
+				$message .= ' (' . $transport_code . ')';
+			}
+			$test_result = array(
+				'success' => false,
+				'message' => $message,
+			);
+		} else {
+			$test_result = array(
+				'success' => true,
+				'message' => __( 'Gemini connection succeeded. The test response was received; no content was saved.', 'kukin-ai-marketing' ),
+			);
+		}
+
+		set_transient( 'kukin_ai_gemini_test_' . get_current_user_id(), $test_result, MINUTE_IN_SECONDS );
+		wp_safe_redirect( admin_url( 'admin.php?page=kukin-ai-marketing' ) );
+		exit;
+	}
+
+	/**
 	 * Render settings page.
 	 *
 	 * @return void
@@ -252,6 +307,22 @@ final class KUKIN_AI_Marketing_Admin {
 				do_settings_sections( 'kukin-ai-marketing' );
 				submit_button( __( 'Save settings', 'kukin-ai-marketing' ) );
 				?>
+			</form>
+			<?php
+			$test_result = get_transient( 'kukin_ai_gemini_test_' . get_current_user_id() );
+			if ( is_array( $test_result ) && isset( $test_result['message'] ) ) {
+				delete_transient( 'kukin_ai_gemini_test_' . get_current_user_id() );
+				$notice_class = ! empty( $test_result['success'] ) ? 'notice-success' : 'notice-error';
+				echo '<div class="notice ' . esc_attr( $notice_class ) . '"><p>' . esc_html( $test_result['message'] ) . '</p></div>';
+			}
+			?>
+			<hr />
+			<h2><?php esc_html_e( 'Gemini connection test', 'kukin-ai-marketing' ); ?></h2>
+			<p><?php esc_html_e( 'This sends one small test prompt to Gemini. The response is not saved as an Insight. No provider request is made during normal page loads or content saves.', 'kukin-ai-marketing' ); ?></p>
+			<form method="post" action="">
+				<?php wp_nonce_field( 'kukin_ai_test_gemini_action', 'kukin_ai_test_gemini_nonce' ); ?>
+				<input type="hidden" name="kukin_ai_test_gemini" value="1" />
+				<?php submit_button( __( 'Test Gemini connection', 'kukin-ai-marketing' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<hr />
 			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.2.0 — <?php esc_html_e( 'Insights content workspace foundation; AI generation is not enabled yet.', 'kukin-ai-marketing' ); ?></p>
