@@ -104,6 +104,7 @@ def build_file(item):
         f"lastmod = {toml_string(modified)}",
         f"meta_title = {toml_string(seo_title)}",
         f"meta_description = {toml_string(seo_description)}",
+        f"description = {toml_string(seo_description)}",
         f"meta_title_es = {toml_string(seo_title if language == 'es' else '')}",
         f"meta_description_es = {toml_string(seo_description if language == 'es' else '')}",
         f"description_es = {toml_string(seo_description if language == 'es' else '')}",
