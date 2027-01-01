@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - kukin-ai-marketing-lite-1.0
+    paths-ignore:
+      - "wordpress-plugin/**"
+      - ".github/workflows/kukin-ai-marketing-php-check.yml"
 
   workflow_dispatch:
     inputs:
