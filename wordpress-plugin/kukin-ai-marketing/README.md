@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.2.2
+Version: 0.4.0
 
 This is the source for the KUKIN WordPress AI Marketing plugin.
 
@@ -50,3 +50,15 @@ This is the source for the KUKIN WordPress AI Marketing plugin.
 3. Add AI generation with original-output preservation.
 4. Add bilingual editing assistance and editorial review controls.
 5. Add a controlled export/API contract for Hugo, followed by end-to-end staging tests.
+
+
+## Version 0.4.0
+
+- Converts structured AI output into readable English and Spanish editorial content in the main WordPress editor; raw JSON is no longer inserted into the article body.
+- Uses a more editorial prompt that considers buyer intent, product applications and useful purchasing guidance.
+- Allows AI to propose potentially useful product features and supplier services, while keeping unsupported proposals in a clearly labeled review-notes area.
+- Keeps SEO title, description, keywords and image ALT suggestions in separate editable English and Spanish fields.
+- Displays source product images in generated drafts.
+- Preserves original structured AI output privately for traceability.
+- Adds product category and keyword filters to the product selector.
+- Generated copy remains a private draft and does not modify WooCommerce or ACF product data.
