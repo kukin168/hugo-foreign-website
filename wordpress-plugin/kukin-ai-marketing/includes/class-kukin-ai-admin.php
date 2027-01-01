@@ -35,6 +35,7 @@ final class KUKIN_AI_Marketing_Admin {
 		add_action( 'admin_menu', array( $this, 'register_menu' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_init', array( $this, 'handle_gemini_connection_test' ) );
+		add_action( 'admin_init', array( $this, 'handle_product_copy_generation' ) );
 	}
 
 	/**
@@ -61,6 +62,14 @@ final class KUKIN_AI_Marketing_Admin {
 			'manage_options',
 			'kukin-ai-marketing',
 			array( $this, 'render_settings_page' )
+		);
+		add_submenu_page(
+			'kukin-ai-marketing',
+			__( 'Product Marketing Generator', 'kukin-ai-marketing' ),
+			__( 'Product Generator', 'kukin-ai-marketing' ),
+			'manage_options',
+			'kukin-ai-product-generator',
+			array( $this, 'render_product_generator_page' )
 		);
 	}
 
@@ -301,6 +310,111 @@ final class KUKIN_AI_Marketing_Admin {
 		exit;
 	}
 
+	/** Generate and save bilingual product copy as a separate draft record. */
+	public function handle_product_copy_generation() {
+		if ( ! is_admin() || ! isset( $_POST['kukin_ai_generate_product_copy'] ) ) {
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to generate product copy.', 'kukin-ai-marketing' ) );
+		}
+		$nonce = isset( $_POST['kukin_ai_product_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['kukin_ai_product_nonce'] ) ) : '';
+		if ( ! wp_verify_nonce( $nonce, 'kukin_ai_generate_product_copy' ) ) {
+			wp_die( esc_html__( 'The generation request could not be verified. Reload the page and try again.', 'kukin-ai-marketing' ) );
+		}
+		$product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+		if ( ! function_exists( 'wc_get_product' ) || ! $product_id ) {
+			$this->store_product_generation_notice( false, __( 'WooCommerce is unavailable or no product was selected.', 'kukin-ai-marketing' ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=kukin-ai-product-generator' ) );
+			exit;
+		}
+		$product = wc_get_product( $product_id );
+		if ( ! $product || 'publish' !== $product->get_status() ) {
+			$this->store_product_generation_notice( false, __( 'The selected product was not found or is not published.', 'kukin-ai-marketing' ) );
+			wp_safe_redirect( admin_url( 'admin.php?page=kukin-ai-product-generator' ) );
+			exit;
+		}
+		$categories = wp_get_post_terms( $product_id, 'product_cat', array( 'fields' => 'names' ) );
+		$attributes = array();
+		foreach ( $product->get_attributes() as $attribute ) {
+			if ( $attribute->is_taxonomy() ) {
+				$values = wc_get_product_terms( $product_id, $attribute->get_name(), array( 'fields' => 'names' ) );
+			} else {
+				$values = $attribute->get_options();
+			}
+			$attributes[ wc_attribute_label( $attribute->get_name() ) ] = array_map( 'sanitize_text_field', (array) $values );
+		}
+		$images = array();
+		$image_ids = array_unique( array_filter( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) ) );
+		foreach ( array_slice( $image_ids, 0, 8 ) as $image_id ) {
+			$images[] = array( 'url' => wp_get_attachment_url( $image_id ), 'alt' => get_post_meta( $image_id, '_wp_attachment_image_alt', true ) );
+		}
+		$source = array(
+			'id' => $product_id,
+			'name' => $product->get_name(),
+			'sku' => $product->get_sku(),
+			'short_description' => wp_strip_all_tags( $product->get_short_description() ),
+			'description' => wp_strip_all_tags( $product->get_description() ),
+			'categories' => is_wp_error( $categories ) ? array() : $categories,
+			'attributes' => $attributes,
+			'images' => $images,
+		);
+		$prompt = "You are KUKIN's B2B wooden product marketing editor. Use only facts in the source data. Do not invent materials, dimensions, certifications, origin, performance claims, or manufacturing capabilities. Create polished, natural English and Spanish copy for international wholesale buyers. Return ONLY valid JSON with these string keys: title_en, short_copy_en, long_copy_en, seo_title_en, meta_description_en, keywords_en, title_es, short_copy_es, long_copy_es, seo_title_es, meta_description_es, keywords_es, image_alt_en, image_alt_es. Keep SEO titles concise, meta descriptions useful and natural, keywords comma-separated, and image ALT descriptive without keyword stuffing. If a detail is absent, omit the claim rather than guessing. SOURCE DATA:\n" . wp_json_encode( $source, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT );
+		$result = ( new KUKIN_AI_Marketing_Gemini_Provider() )->generate( $prompt );
+		if ( is_wp_error( $result ) ) {
+			$this->store_product_generation_notice( false, $result->get_error_message() );
+		} else {
+			$json = json_decode( trim( preg_replace( '/^\x60{3}(?:json)?|\x60{3}$/m', '', trim( $result ) ) ), true );
+			$required = array( 'title_en', 'short_copy_en', 'long_copy_en', 'seo_title_en', 'meta_description_en', 'keywords_en', 'title_es', 'short_copy_es', 'long_copy_es', 'seo_title_es', 'meta_description_es', 'keywords_es', 'image_alt_en', 'image_alt_es' );
+			$valid = is_array( $json );
+			foreach ( $required as $key ) {
+				if ( ! isset( $json[ $key ] ) || ! is_string( $json[ $key ] ) || '' === trim( $json[ $key ] ) ) { $valid = false; break; }
+			}
+			if ( ! $valid ) {
+				$this->store_product_generation_notice( false, __( 'Gemini responded, but the structured bilingual result was incomplete. Please try again.', 'kukin-ai-marketing' ) );
+			} else {
+				$post_id = wp_insert_post( array(
+					'post_type' => 'kukin_product_copy',
+					'post_status' => 'draft',
+					'post_title' => sprintf( 'Product #%1$d — %2$s', $product_id, $product->get_name() ),
+					'post_content' => $result,
+				), true );
+				if ( is_wp_error( $post_id ) ) {
+					$this->store_product_generation_notice( false, __( 'The generated copy could not be saved as a draft.', 'kukin-ai-marketing' ) );
+				} else {
+					update_post_meta( $post_id, '_kukin_source_product_id', $product_id );
+					update_post_meta( $post_id, '_kukin_ai_original_product_copy', $json );
+					update_post_meta( $post_id, '_kukin_product_copy_stage', 'generated' );
+					$this->store_product_generation_notice( true, sprintf( __( 'Bilingual copy generated and saved as draft #%d. The WooCommerce product was not changed.', 'kukin-ai-marketing' ), $post_id ) );
+				}
+			}
+		}
+		wp_safe_redirect( admin_url( 'admin.php?page=kukin-ai-product-generator' ) );
+		exit;
+	}
+
+	private function store_product_generation_notice( $success, $message ) {
+		set_transient( 'kukin_ai_product_notice_' . get_current_user_id(), array( 'success' => (bool) $success, 'message' => $message ), MINUTE_IN_SECONDS );
+	}
+
+	/** Render the one-product-at-a-time generator. */
+	public function render_product_generator_page() {
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'You do not have permission to access this page.', 'kukin-ai-marketing' ) ); }
+		$notice = get_transient( 'kukin_ai_product_notice_' . get_current_user_id() );
+		if ( is_array( $notice ) ) { delete_transient( 'kukin_ai_product_notice_' . get_current_user_id() ); echo '<div class="notice ' . ( ! empty( $notice['success'] ) ? 'notice-success' : 'notice-error' ) . '"><p>' . esc_html( $notice['message'] ) . '</p></div>'; }
+		if ( ! function_exists( 'wc_get_products' ) ) { echo '<div class="notice notice-warning"><p>' . esc_html__( 'WooCommerce must be active to use the product generator.', 'kukin-ai-marketing' ) . '</p></div>'; return; }
+		$products = wc_get_products( array( 'status' => 'publish', 'limit' => 200, 'orderby' => 'title', 'order' => 'ASC', 'return' => 'objects' ) );
+		?>
+		<div class="wrap"><h1><?php esc_html_e( 'Product Marketing Generator', 'kukin-ai-marketing' ); ?></h1>
+		<p><?php esc_html_e( 'Select one published WooCommerce product. Gemini will create English and Spanish B2B copy, SEO metadata, keywords, and image ALT suggestions. Results are saved separately as a draft and never overwrite product or ACF fields.', 'kukin-ai-marketing' ); ?></p>
+		<?php if ( count( $products ) >= 200 ) : ?><div class="notice notice-info"><p><?php esc_html_e( 'The selector currently shows up to 200 products. Search/filter support will be added for larger catalogs.', 'kukin-ai-marketing' ); ?></p></div><?php endif; ?>
+		<form method="post" action=""><?php wp_nonce_field( 'kukin_ai_generate_product_copy', 'kukin_ai_product_nonce' ); ?>
+		<table class="form-table"><tr><th scope="row"><label for="kukin-ai-product-id"><?php esc_html_e( 'WooCommerce product', 'kukin-ai-marketing' ); ?></label></th><td><select class="regular-text" id="kukin-ai-product-id" name="product_id" required><option value=""><?php esc_html_e( 'Select a product', 'kukin-ai-marketing' ); ?></option><?php foreach ( $products as $product ) : ?><option value="<?php echo esc_attr( $product->get_id() ); ?>"><?php echo esc_html( '#' . $product->get_id() . ' — ' . $product->get_name() ); ?></option><?php endforeach; ?></select></td></tr></table>
+		<input type="hidden" name="kukin_ai_generate_product_copy" value="1" /><?php submit_button( __( 'Generate English + Spanish copy', 'kukin-ai-marketing' ) ); ?></form>
+		<h2><?php esc_html_e( 'Generated product-copy drafts', 'kukin-ai-marketing' ); ?></h2><p><a href="<?php echo esc_url( admin_url( 'edit.php?post_type=kukin_product_copy' ) ); ?>"><?php esc_html_e( 'Open generated drafts', 'kukin-ai-marketing' ); ?></a></p></div>
+		<?php
+	}
+
 	/**
 	 * Render settings page.
 	 *
@@ -339,7 +453,7 @@ final class KUKIN_AI_Marketing_Admin {
 				<?php submit_button( __( 'Test Gemini connection', 'kukin-ai-marketing' ), 'secondary', 'submit', false ); ?>
 			</form>
 			<hr />
-			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.2.0 — <?php esc_html_e( 'Insights content workspace foundation; AI generation is not enabled yet.', 'kukin-ai-marketing' ); ?></p>
+			<p><strong><?php esc_html_e( 'Current release:', 'kukin-ai-marketing' ); ?></strong> 0.3.0 — <?php esc_html_e( 'Bilingual product-copy generation is available in Product Generator.', 'kukin-ai-marketing' ); ?></p>
 		</div>
 		<?php
 	}
