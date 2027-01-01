@@ -31,7 +31,15 @@ def fetch():
                 if not isinstance(payload, dict) or not isinstance(payload.get("items"), list):
                     raise RuntimeError("WordPress Insights export has an invalid response structure")
                 return payload["items"]
-        except (HTTPError, URLError, TimeoutError, OSError, ValueError, RuntimeError) as exc:
+        except HTTPError as exc:
+            if exc.code == 404:
+                print('WARNING: The WordPress Insights export endpoint is not installed yet; preserving existing generated content.')
+                return None
+            error = exc
+            print(f'WARNING: Insights API attempt {attempt}/{MAX_RETRIES} failed: {exc}', file=sys.stderr)
+            if attempt < MAX_RETRIES:
+                time.sleep(attempt * 3)
+        except (URLError, TimeoutError, OSError, ValueError, RuntimeError) as exc:
             error = exc
             print(f"WARNING: Insights API attempt {attempt}/{MAX_RETRIES} failed: {exc}", file=sys.stderr)
             if attempt < MAX_RETRIES:
@@ -115,6 +123,8 @@ def build_file(item):
 
 def main():
     items = fetch()
+    if items is None:
+        return 0
     CONTENT_DIR.mkdir(parents=True, exist_ok=True)
     expected = set()
     counts = {"en": 0, "es": 0}
