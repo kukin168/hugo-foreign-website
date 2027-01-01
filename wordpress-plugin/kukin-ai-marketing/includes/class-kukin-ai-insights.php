@@ -25,8 +25,6 @@ final class KUKIN_AI_Marketing_Insights {
 		add_action( 'add_meta_boxes', array( __CLASS__, 'add_meta_boxes' ) );
 		add_action( 'save_post_' . self::POST_TYPE, array( __CLASS__, 'save_fields' ), 10, 2 );
 		add_action( 'transition_post_status', array( __CLASS__, 'sync_published_stage' ), 10, 3 );
-		add_filter( 'wp_insert_post_data', array( __CLASS__, 'require_approval_before_publish' ), 10, 2 );
-		add_action( 'admin_notices', array( __CLASS__, 'render_approval_notice' ) );
 	}
 
 	/**
