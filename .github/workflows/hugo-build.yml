@@ -166,14 +166,14 @@ jobs:
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
             "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
             "REMOTE_PARENT='/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html/.private'; \
-             rm -rf \"${REMOTE_PARENT}/kukin-sync.next\"; \
-             mkdir -p \"${REMOTE_PARENT}/kukin-sync.next\"; \
-             tar -xzf /tmp/kukin-sync-upload.tgz -C \"${REMOTE_PARENT}/kukin-sync.next\"; \
+             rm -rf \"\${REMOTE_PARENT}/kukin-sync.next\"; \
+             mkdir -p \"\${REMOTE_PARENT}/kukin-sync.next\"; \
+             tar -xzf /tmp/kukin-sync-upload.tgz -C \"\${REMOTE_PARENT}/kukin-sync.next\"; \
              if [ -d '${REMOTE_STATE}/pending' ]; then mkdir -p \"\${REMOTE_PARENT}/kukin-sync.next/pending\"; cp -a '\${REMOTE_STATE}/pending/.' \"\${REMOTE_PARENT}/kukin-sync.next/pending/\"; fi; \
-             rm -rf \"${REMOTE_PARENT}/kukin-sync.previous\"; \
-             if [ -d '${REMOTE_STATE}' ]; then mv '${REMOTE_STATE}' \"${REMOTE_PARENT}/kukin-sync.previous\"; fi; \
-             mv \"${REMOTE_PARENT}/kukin-sync.next\" '${REMOTE_STATE}'; \
-             rm -rf \"${REMOTE_PARENT}/kukin-sync.previous\"; \
+             rm -rf \"\${REMOTE_PARENT}/kukin-sync.previous\"; \
+             if [ -d '${REMOTE_STATE}' ]; then mv '${REMOTE_STATE}' \"\${REMOTE_PARENT}/kukin-sync.previous\"; fi; \
+             mv \"\${REMOTE_PARENT}/kukin-sync.next\" '${REMOTE_STATE}'; \
+             rm -rf \"\${REMOTE_PARENT}/kukin-sync.previous\"; \
              rm -f /tmp/kukin-sync-upload.tgz"
           rm .private/kukin-sync-upload.tgz
 
