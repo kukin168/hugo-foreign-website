@@ -151,13 +151,10 @@ def main():
         print("No eligible WordPress JPG/JPEG/PNG images found.")
         return 0
 
-    # Restore the persistent WebP cache into this clean Actions workspace.
+    # The public output is rebuilt cleanly; copy only cache entries referenced
+    # by the current HTML, so removed product images do not get republished.
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    for cached_file in CACHE_DIR.glob("*.webp"):
-        target = OUTPUT_DIR / cached_file.name
-        if not target.exists():
-            target.write_bytes(cached_file.read_bytes())
 
     replacements = {}
     success_count = 0
@@ -214,6 +211,16 @@ def main():
     print(f"Successfully converted: {success_count}")
     print(f"Failed; original URLs retained: {failure_count}")
     print(f"HTML files updated: {changed_files}")
+    active_cache_names = {
+        hashlib.sha256(url.encode("utf-8")).hexdigest()[:20] + ".webp"
+        for url in urls
+    }
+    pruned = 0
+    for cached_file in CACHE_DIR.glob("*.webp"):
+        if cached_file.name not in active_cache_names:
+            cached_file.unlink()
+            pruned += 1
+    print(f"Unused persistent WebP cache entries pruned: {pruned}")
     print(f"WebP output directory: {OUTPUT_DIR}")
 
     print("==================================")
