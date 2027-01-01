@@ -105,12 +105,14 @@ def fetch_products_by_ids(ids):
 def fetch_media_for_product(product, previous_items=None):
     product_id = int(product["id"])
     featured_id = int(product.get("featured_media") or 0)
+    gallery_query_complete = True
     try:
         items = fetch_collection("/wp/v2/media", {"parent": product_id})
     except Exception as exc:
         # A transient parent-filter timeout must not block retrieval of a
         # featured attachment that is available through collection include.
         print(f"WARNING: Gallery query failed for product {product_id}; preserving the previous gallery and trying featured-media include fallback: {exc}", file=sys.stderr)
+        gallery_query_complete = False
         items = list(previous_items or [])
     if featured_id and not any(int(x.get("id", 0)) == featured_id for x in items):
         # Collection include works on this host even when /media/{id} is slow.
@@ -129,7 +131,7 @@ def fetch_media_for_product(product, previous_items=None):
         raise RuntimeError(f"Featured attachment {featured_id} missing for product {product_id}")
     if not ordered:
         raise RuntimeError(f"Product {product_id} has no usable images")
-    return ordered
+    return ordered, gallery_query_complete
 
 
 def main():
@@ -156,6 +158,7 @@ def main():
 
     products = {int(p["id"]): p for p in products_list if isinstance(p, dict) and p.get("id")}
     old_products = dict(products)
+    media_incomplete = {int(x) for x in meta.get("media_incomplete_products", [])}
     processed_before = set(meta.get("processed_event_ids", []))
     event_payloads = []
     pending_dir = state_dir / "pending"
@@ -228,6 +231,8 @@ def main():
     media_refresh_ids = set()
     if bootstrap or args.full:
         media_refresh_ids.update(products.keys())
+    if reconcile_products:
+        media_refresh_ids.update(media_incomplete)
     else:
         media_reasons = {
             "product_published_or_created", "product_restored",
@@ -274,7 +279,7 @@ def main():
             media.pop(str(pid), None)
             continue
         previous_items = media.get(str(pid), [])
-        refreshed_items = fetch_media_for_product(product, previous_items)
+        refreshed_items, gallery_complete = fetch_media_for_product(product, previous_items)
         # If WordPress updates an image in place (same URL, new attachment
         # modification time), invalidate its cached WebP so conversion refreshes it.
         previous_by_id = {int(x.get("id", 0)): x for x in previous_items if isinstance(x, dict)}
@@ -284,6 +289,10 @@ def main():
                 cache_name = hashlib.sha256(item["source_url"].encode("utf-8")).hexdigest()[:20] + ".webp"
                 (state_dir / "webp" / cache_name).unlink(missing_ok=True)
         media[str(pid)] = refreshed_items
+        if gallery_complete:
+            media_incomplete.discard(pid)
+        else:
+            media_incomplete.add(pid)
 
     # Validate every published product has an image record before writing.
     missing = [pid for pid in products if str(pid) not in media]
@@ -305,6 +314,7 @@ def main():
         "product_count": len(ordered_products),
         "category_count": len(categories),
         "media_product_count": len(media),
+        "media_incomplete_products": sorted(media_incomplete),
     })
 
     data_dir.mkdir(parents=True, exist_ok=True)
