@@ -109,6 +109,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		$value = self::content_value( $post, $lang );
 		$editor_id = 'kukin-article-content-' . $lang;
 		$title = get_post_meta( $post->ID, '_kukin_article_title_' . $lang, true );
+		if ( '' === $title ) { $original = get_post_meta( $post->ID, '_kukin_ai_original_product_copy', true ); if ( is_array( $original ) && ! empty( $original[ 'title_' . $lang ] ) ) { $title = $original[ 'title_' . $lang ]; } }
 		echo '<p><label><strong>' . esc_html( 'en' === $lang ? __( 'English article title', 'kukin-ai-marketing' ) : __( 'Spanish article title', 'kukin-ai-marketing' ) ) . '</strong></label><input class="large-text" type="text" name="_kukin_article_title_' . esc_attr( $lang ) . '" value="' . esc_attr( $title ) . '" /></p>';
 		wp_editor( $value, $editor_id, array(
 			'textarea_name' => '_kukin_article_content_' . $lang,
@@ -143,6 +144,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	}
 
 	public static function render_images_box( $post ) {
+		wp_nonce_field( 'kukin_save_article_editor', 'kukin_article_editor_nonce' );
 		$images = get_post_meta( $post->ID, '_kukin_product_images', true );
 		$images = is_array( $images ) ? $images : array();
 		$ids = array();
@@ -184,6 +186,18 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	public static function save_editor_fields( $post_id, $post ) {
 		if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) { return; }
 		if ( ! isset( $_POST['kukin_article_editor_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['kukin_article_editor_nonce'] ) ), 'kukin_save_article_editor' ) ) { return; }
+		if ( isset( $_POST['_kukin_product_image_ids'] ) ) {
+			$raw_ids = json_decode( sanitize_text_field( wp_unslash( $_POST['_kukin_product_image_ids'] ) ), true );
+			$selected = array();
+			if ( is_array( $raw_ids ) ) {
+				foreach ( $raw_ids as $raw_id ) {
+					$image_id = absint( $raw_id );
+					$url = $image_id && wp_attachment_is_image( $image_id ) ? wp_get_attachment_url( $image_id ) : false;
+					if ( $url ) { $selected[] = array( 'id' => $image_id, 'url' => esc_url_raw( $url ), 'alt' => get_post_meta( $image_id, '_wp_attachment_image_alt', true ) ); }
+				}
+			}
+			update_post_meta( $post_id, '_kukin_product_images', $selected );
+		}
 		foreach ( array( 'en', 'es' ) as $lang ) {
 			$title_key = '_kukin_article_title_' . $lang;
 			if ( isset( $_POST[ $title_key ] ) ) { update_post_meta( $post_id, $title_key, sanitize_text_field( wp_unslash( $_POST[ $title_key ] ) ) ); }
