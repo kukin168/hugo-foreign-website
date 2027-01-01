@@ -150,6 +150,7 @@ def main():
 
     products = {int(p["id"]): p for p in products_list if isinstance(p, dict) and p.get("id")}
     old_products = dict(products)
+    processed_before = set(meta.get("processed_event_ids", []))
     event_payloads = []
     pending_dir = state_dir / "pending"
     if pending_dir.is_dir():
@@ -167,6 +168,8 @@ def main():
     event_ids = []
     for payload in event_payloads:
         if not isinstance(payload, dict):
+            continue
+        if payload.get("event_id") and payload.get("event_id") in processed_before:
             continue
         reasons.update(payload.get("reasons", []))
         product_ids.update(int(x) for x in payload.get("product_ids", []) if str(x).isdigit() and int(x) > 0)
@@ -291,6 +294,7 @@ def main():
         "initialized": True,
         "last_successful_sync_cutoff_utc": cutoff,
         "last_event_ids": event_ids,
+        "processed_event_ids": sorted(processed_before | set(event_ids)),
         "last_reasons": sorted(reasons),
         "product_count": len(ordered_products),
         "category_count": len(categories),
