@@ -102,7 +102,7 @@ def fetch_products_by_ids(ids):
     return result
 
 
-def fetch_media_for_product(product):
+def fetch_media_for_product(product, previous_items=None):
     product_id = int(product["id"])
     featured_id = int(product.get("featured_media") or 0)
     try:
@@ -110,8 +110,8 @@ def fetch_media_for_product(product):
     except Exception as exc:
         # A transient parent-filter timeout must not block retrieval of a
         # featured attachment that is available through collection include.
-        print(f"WARNING: Gallery query failed for product {product_id}; trying featured-media include fallback: {exc}", file=sys.stderr)
-        items = []
+        print(f"WARNING: Gallery query failed for product {product_id}; preserving the previous gallery and trying featured-media include fallback: {exc}", file=sys.stderr)
+        items = list(previous_items or [])
     if featured_id and not any(int(x.get("id", 0)) == featured_id for x in items):
         # Collection include works on this host even when /media/{id} is slow.
         included = api("/wp/v2/media", {"include": str(featured_id), "per_page": 1})
@@ -274,7 +274,7 @@ def main():
             media.pop(str(pid), None)
             continue
         previous_items = media.get(str(pid), [])
-        refreshed_items = fetch_media_for_product(product)
+        refreshed_items = fetch_media_for_product(product, previous_items)
         # If WordPress updates an image in place (same URL, new attachment
         # modification time), invalidate its cached WebP so conversion refreshes it.
         previous_by_id = {int(x.get("id", 0)): x for x in previous_items if isinstance(x, dict)}
