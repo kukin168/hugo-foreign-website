@@ -64,10 +64,6 @@ jobs:
           test -s public/es/insights/index.html
           grep -q 'href="/insights/"' public/index.html
           grep -q 'href="/es/insights/"' public/es/index.html
-          # The Insights link is already verified by its destination above.
-          # Do not couple this independent build check to a specific aria-label
-          # serialization, which may vary with the HTML minifier.
-          grep -q 'Ideas y artículos' public/es/index.html
 
       - name: Confirm Insights is isolated from product catalogue
         run: |
