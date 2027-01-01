@@ -12,6 +12,14 @@ on:
         required: true
         type: boolean
         default: false
+      full_sync:
+        description: "Run a full WordPress product and image reconciliation"
+        required: true
+        type: boolean
+        default: false
+
+  schedule:
+    - cron: "17 3 * * 0"
 
   repository_dispatch:
     types:
@@ -29,11 +37,69 @@ jobs:
   build:
     name: Build and Validate Hugo Website
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install image conversion dependency
+        run: python -m pip install --upgrade pip Pillow
+
+      - name: Configure SSH for persistent sync state
+        env:
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.ssh" .private/kukin-sync
+          chmod 700 "$HOME/.ssh"
+          printf '%s\\n' "$HOSTINGER_SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          printf '%s\\n' "$HOSTINGER_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$HOME/.ssh/id_ed25519" > /dev/null
+
+      - name: Restore persistent WordPress snapshot and WebP cache
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+          REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
+          REMOTE_STATE="${REMOTE_ROOT}/.private/kukin-sync"
+          ssh -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_PORT" \\
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \\
+            "mkdir -p '${REMOTE_STATE}' && tar -czf /tmp/kukin-sync-state.tgz -C '${REMOTE_STATE}' ."
+          scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \\
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}:/tmp/kukin-sync-state.tgz" .private/kukin-sync-state.tgz
+          tar -xzf .private/kukin-sync-state.tgz -C .private/kukin-sync
+          rm .private/kukin-sync-state.tgz
+
+      - name: Incrementally synchronize changed WordPress products and galleries
+        env:
+          KUKIN_WP_API_BASE: "https://www.happymannequin.com/cms/"
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "schedule" ]]; then
+            if [[ "$(date -u +%d)" == "01" ]]; then
+              python scripts/sync_wordpress.py --full
+            else
+              python scripts/sync_wordpress.py --reconcile-products
+            fi
+          elif [[ "${{ inputs.full_sync }}" == "true" ]]; then
+            python scripts/sync_wordpress.py --full
+          else
+            python scripts/sync_wordpress.py
+          fi
 
       - name: Install Hugo
         uses: peaceiris/actions-hugo@v3
@@ -44,22 +110,14 @@ jobs:
       - name: Verify Hugo version
         run: hugo version
 
-      - name: Build website
+      - name: Build website from local synchronized snapshot
         env:
           HUGO_ENVIRONMENT: production
           HUGO_ENV: production
           GODEBUG: tlssecpmlkem=0
         run: hugo --gc --minify --destination public
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install image conversion dependency
-        run: python -m pip install --upgrade pip Pillow
-
-      - name: Convert WordPress product images to WebP
+      - name: Convert only uncached WordPress product images to WebP
         run: python scripts/convert_images.py
 
       - name: Validate generated website
@@ -71,6 +129,25 @@ jobs:
           test ! -e public/.htaccess
           echo "Hugo build validation passed."
           echo "Generated HTML files: $(find public -type f -name '*.html' | wc -l)"
+
+      - name: Persist validated WordPress snapshot and image cache
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_PORT: ${{ secrets.HOSTINGER_PORT }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+        run: |
+          set -euo pipefail
+          REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
+          REMOTE_STATE="${REMOTE_ROOT}/.private/kukin-sync"
+          tar -czf .private/kukin-sync-upload.tgz -C .private/kukin-sync .
+          scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \\
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
+            .private/kukin-sync-upload.tgz "${HOSTINGER_USER}@${HOSTINGER_HOST}:/tmp/kukin-sync-upload.tgz"
+          ssh -i "$HOME/.ssh/id_ed25519" -p "$HOSTINGER_PORT" \\
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \\
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \\
+            "mkdir -p '${REMOTE_STATE}' && tar -xzf /tmp/kukin-sync-upload.tgz -C '${REMOTE_STATE}' && rm -f /tmp/kukin-sync-upload.tgz"
+          rm .private/kukin-sync-upload.tgz
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
