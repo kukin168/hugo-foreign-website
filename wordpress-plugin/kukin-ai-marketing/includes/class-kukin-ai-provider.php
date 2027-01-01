@@ -30,7 +30,7 @@ interface KUKIN_AI_Marketing_Provider {
  */
 final class KUKIN_AI_Marketing_Gemini_Provider implements KUKIN_AI_Marketing_Provider {
 
-	const DEFAULT_MODEL = 'gemini-2.5-flash';
+	const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 	const API_BASE      = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 	/**
