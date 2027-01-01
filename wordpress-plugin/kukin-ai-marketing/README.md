@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.4.2
+Version: 0.5.0
 
 This is the source for the KUKIN WordPress AI Marketing plugin.
 
@@ -82,3 +82,20 @@ This is the source for the KUKIN WordPress AI Marketing plugin.
 - Keeps one shared English and one shared Spanish product-level image ALT field for all selected images, matching the product-detail-page convention.
 - Separates metabox rendering and save handling, and retains nonce and capability checks.
 - Does not overwrite WooCommerce or ACF product data.
+
+
+## Version 0.5.0 — Article Drafts and language-separated Insights workflow
+
+- Renames the Product Copy Drafts workspace to Article Drafts.
+- Adds six independent editor panels: English Content, Spanish Content, English SEO, Spanish SEO, Product Images, and AI Suggestions. Panels can be hidden and restored through WordPress Screen Options; hiding a panel does not delete its data.
+- Migrates the existing bilingual v0.4.x editor content into separate English and Spanish editor fields when opened and saved.
+- Keeps the product generator's new bilingual drafts in English Drafts by default.
+- Adds independent draft language lists and per-article Copy / Move actions.
+- Copy creates a separate draft record, duplicates its editorial metadata and image selections, appends COPY (with a numeric suffix for subsequent copies), and defaults the copy to English Drafts.
+- Publishing a draft is the approval action. A draft must contain exactly one language and must not retain the other language's SEO fields; the published post is moved into the private Insights content type.
+- Published Insights can be copied to drafts, moved between language sections, or unpublished back into the matching language draft list.
+- Restoring a trashed article returns it to Draft status.
+- Adds a read-only public REST export containing published Insights only, separated by language, for the planned Hugo synchronization.
+- The public export endpoint is `/wp-json/kukin-ai/v1/insights`.
+- Does not change WooCommerce product or ACF fields.
+- Hugo synchronization and automatic repository dispatch are not included in this version and must be completed and tested before production publishing is enabled.
