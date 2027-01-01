@@ -367,14 +367,10 @@ final class KUKIN_AI_Marketing_Admin {
 		if ( is_wp_error( $result ) ) {
 			$this->store_product_generation_notice( false, $result->get_error_message() );
 		} else {
-			$json = json_decode( trim( preg_replace( '/^\x60{3}(?:json)?|\x60{3}$/m', '', trim( $result ) ) ), true );
-			$required = array( 'title_en', 'short_copy_en', 'long_copy_en', 'seo_title_en', 'meta_description_en', 'keywords_en', 'title_es', 'short_copy_es', 'long_copy_es', 'seo_title_es', 'meta_description_es', 'keywords_es', 'image_alt_en', 'image_alt_es' );
-			$valid = is_array( $json );
-			foreach ( $required as $key ) {
-				if ( ! isset( $json[ $key ] ) || ! is_string( $json[ $key ] ) || '' === trim( $json[ $key ] ) ) { $valid = false; break; }
-			}
-			if ( ! $valid ) {
-				$this->store_product_generation_notice( false, __( 'Gemini responded, but the structured bilingual result was incomplete. Please try again.', 'kukin-ai-marketing' ) );
+			$json = $this->parse_product_copy_response( $result, $product->get_name() );
+			if ( is_wp_error( $json ) ) {
+				$this->store_product_generation_notice( false, $json->get_error_message() );
+			} else {
 			} else {
 				$post_id = wp_insert_post( array(
 					'post_type' => 'kukin_product_copy',
@@ -408,6 +404,92 @@ final class KUKIN_AI_Marketing_Admin {
 		}
 		wp_safe_redirect( admin_url( 'admin.php?page=kukin-ai-product-generator' ) );
 		exit;
+	}
+
+	/**
+	 * Parse and normalize Gemini's bilingual product-copy response.
+	 *
+	 * Optional SEO and summary fields receive safe fallbacks so a blank
+	 * optional value does not discard otherwise usable bilingual copy.
+	 *
+	 * @param string $result Raw provider response.
+	 * @param string $product_name Source product name.
+	 * @return array|WP_Error
+	 */
+	private function parse_product_copy_response( $result, $product_name ) {
+		$raw = trim( (string) $result );
+		$raw = preg_replace( '/^\s*\x60{3}(?:json)?\s*/i', '', $raw );
+		$raw = preg_replace( '/\s*\x60{3}\s*$/', '', $raw );
+		$start = strpos( $raw, '{' );
+		$end = strrpos( $raw, '}' );
+
+		if ( false !== $start && false !== $end && $end > $start ) {
+			$raw = substr( $raw, $start, $end - $start + 1 );
+		}
+
+		$json = json_decode( $raw, true );
+		if ( ! is_array( $json ) ) {
+			return new WP_Error(
+				'kukin_ai_invalid_json',
+				__( 'Gemini returned text that could not be read as JSON. Please generate again; no draft was created.', 'kukin-ai-marketing' )
+			);
+		}
+
+		$string_fields = array(
+			'title_en', 'short_copy_en', 'long_copy_en', 'seo_title_en',
+			'meta_description_en', 'keywords_en', 'title_es', 'short_copy_es',
+			'long_copy_es', 'seo_title_es', 'meta_description_es', 'keywords_es',
+			'image_alt_en', 'image_alt_es',
+		);
+		foreach ( $string_fields as $key ) {
+			if ( ! isset( $json[ $key ] ) ) {
+				$json[ $key ] = '';
+			} elseif ( is_array( $json[ $key ] ) ) {
+				$json[ $key ] = implode( ', ', array_map( 'sanitize_text_field', $json[ $key ] ) );
+			} elseif ( is_scalar( $json[ $key ] ) ) {
+				$json[ $key ] = (string) $json[ $key ];
+			} else {
+				$json[ $key ] = '';
+			}
+		}
+
+		$core_fields = array( 'title_en', 'long_copy_en', 'title_es', 'long_copy_es' );
+		foreach ( $core_fields as $key ) {
+			if ( '' === trim( $json[ $key ] ) ) {
+				return new WP_Error(
+					'kukin_ai_incomplete_bilingual_copy',
+					__( 'Gemini did not provide both English and Spanish product titles and main descriptions. Please generate again; no draft was created.', 'kukin-ai-marketing' )
+				);
+			}
+		}
+
+		foreach ( array( 'en', 'es' ) as $lang ) {
+			$title_key = 'title_' . $lang;
+			$short_key = 'short_copy_' . $lang;
+			$long_key = 'long_copy_' . $lang;
+			if ( '' === trim( $json[ $short_key ] ) ) {
+				$plain = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $json[ $long_key ] ) ) );
+				$json[ $short_key ] = wp_trim_words( $plain, 45, '…' );
+			}
+			if ( '' === trim( $json[ 'seo_title_' . $lang ] ) ) {
+				$json[ 'seo_title_' . $lang ] = $json[ $title_key ];
+			}
+			if ( '' === trim( $json[ 'meta_description_' . $lang ] ) ) {
+				$json[ 'meta_description_' . $lang ] = $json[ $short_key ];
+			}
+			if ( '' === trim( $json[ 'keywords_' . $lang ] ) ) {
+				$json[ 'keywords_' . $lang ] = $json[ $title_key ];
+			}
+			if ( '' === trim( $json[ 'image_alt_' . $lang ] ) ) {
+				$json[ 'image_alt_' . $lang ] = $json[ $title_key ];
+			}
+		}
+
+		if ( ! isset( $json['review_notes'] ) || ! is_array( $json['review_notes'] ) ) {
+			$json['review_notes'] = array();
+		}
+
+		return $json;
 	}
 
 	/**
