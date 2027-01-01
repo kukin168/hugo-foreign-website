@@ -158,7 +158,8 @@ jobs:
           set -euo pipefail
           REMOTE_ROOT="/home/${HOSTINGER_USER}/domains/happymannequin.com/public_html"
           REMOTE_STATE="${REMOTE_ROOT}/.private/kukin-sync"
-          # Preserve pending events; processed event IDs are deduplicated on later runs.
+          # Workflow-level concurrency serializes dispatches, so all restored pending events are in this run.
+          rm -rf .private/kukin-sync/pending
           tar -czf .private/kukin-sync-upload.tgz -C .private/kukin-sync .
           scp -i "$HOME/.ssh/id_ed25519" -P "$HOSTINGER_PORT" \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
@@ -170,7 +171,6 @@ jobs:
              rm -rf \"\${REMOTE_PARENT}/kukin-sync.next\"; \
              mkdir -p \"\${REMOTE_PARENT}/kukin-sync.next\"; \
              tar -xzf /tmp/kukin-sync-upload.tgz -C \"\${REMOTE_PARENT}/kukin-sync.next\"; \
-             if [ -d '${REMOTE_STATE}/pending' ]; then mkdir -p \"\${REMOTE_PARENT}/kukin-sync.next/pending\"; cp -a '${REMOTE_STATE}/pending/.' \"\${REMOTE_PARENT}/kukin-sync.next/pending/\"; fi; \
              rm -rf \"\${REMOTE_PARENT}/kukin-sync.previous\"; \
              if [ -d '${REMOTE_STATE}' ]; then mv '${REMOTE_STATE}' \"\${REMOTE_PARENT}/kukin-sync.previous\"; fi; \
              mv \"\${REMOTE_PARENT}/kukin-sync.next\" '${REMOTE_STATE}'; \
