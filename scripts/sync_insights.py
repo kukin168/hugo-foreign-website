@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import html
 import os
 import re
 import sys
@@ -115,7 +116,7 @@ def build_file(item):
     if len(usable_images) > 1:
         gallery = ['<div class="insights-gallery">']
         for url in usable_images[1:]:
-            gallery.append(f'<figure><img src="{url}" alt="{image_alt}" loading="lazy"></figure>')
+            gallery.append(f'<figure><img src="{html.escape(url, quote=True)}" alt="{html.escape(image_alt, quote=True)}" loading="lazy"></figure>')
         gallery.append("</div>")
         body += "\n\n" + "\n".join(gallery)
     return "\n".join(front) + body + "\n", language, article_id, slug
