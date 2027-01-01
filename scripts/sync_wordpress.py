@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import hashlib
 import sys
 import time
 from datetime import datetime, timezone
@@ -149,20 +150,39 @@ def main():
 
     products = {int(p["id"]): p for p in products_list if isinstance(p, dict) and p.get("id")}
     old_products = dict(products)
-    event = json.loads(os.environ.get("GITHUB_EVENT_PATH", "{}") and Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8")) if os.environ.get("GITHUB_EVENT_PATH") else {}
-    payload = event.get("client_payload", {}) if isinstance(event, dict) else {}
-    reasons = set(payload.get("reasons", []))
-    product_ids = {int(x) for x in payload.get("product_ids", []) if str(x).isdigit() and int(x) > 0}
-    attachment_ids = {int(x) for x in payload.get("attachment_ids", []) if str(x).isdigit() and int(x) > 0}
-    category_ids = {int(x) for x in payload.get("category_ids", []) if str(x).isdigit() and int(x) > 0}
-    statuses = payload.get("product_statuses", {}) if isinstance(payload.get("product_statuses", {}), dict) else {}
+    event_payloads = []
+    pending_dir = state_dir / "pending"
+    if pending_dir.is_dir():
+        for pending_file in sorted(pending_dir.glob("*.json")):
+            pending_event = load_json(pending_file, {})
+            if isinstance(pending_event, dict):
+                event_payloads.append(pending_event.get("client_payload", {}))
+    if os.environ.get("GITHUB_EVENT_PATH"):
+        current_event = load_json(Path(os.environ["GITHUB_EVENT_PATH"]), {})
+        if isinstance(current_event, dict):
+            event_payloads.append(current_event.get("client_payload", {}))
+
+    reasons, product_ids, attachment_ids, category_ids = set(), set(), set(), set()
+    statuses = {}
+    event_ids = []
+    for payload in event_payloads:
+        if not isinstance(payload, dict):
+            continue
+        reasons.update(payload.get("reasons", []))
+        product_ids.update(int(x) for x in payload.get("product_ids", []) if str(x).isdigit() and int(x) > 0)
+        attachment_ids.update(int(x) for x in payload.get("attachment_ids", []) if str(x).isdigit() and int(x) > 0)
+        category_ids.update(int(x) for x in payload.get("category_ids", []) if str(x).isdigit() and int(x) > 0)
+        if isinstance(payload.get("product_statuses"), dict):
+            statuses.update(payload["product_statuses"])
+        if payload.get("event_id"):
+            event_ids.append(payload["event_id"])
 
     bootstrap = not bool(meta.get("initialized"))
     full = args.full or bootstrap or "product_category_changed" in reasons or "product_category_deleted" in reasons
     reconcile_products = args.reconcile_products or full
     cutoff = utc_now()
     print(f"Sync cutoff UTC: {cutoff}")
-    print(f"Bootstrap={bootstrap}; full={full}; event reasons={sorted(reasons)}")
+    print(f"Bootstrap={bootstrap}; full={full}; event reasons={sorted(reasons)}; pending event count={len(event_payloads)}")
     print(f"Event product IDs={sorted(product_ids)} attachment IDs={sorted(attachment_ids)} category IDs={sorted(category_ids)}")
 
     if reconcile_products:
@@ -244,7 +264,17 @@ def main():
         if not product:
             media.pop(str(pid), None)
             continue
-        media[str(pid)] = fetch_media_for_product(product)
+        previous_items = media.get(str(pid), [])
+        refreshed_items = fetch_media_for_product(product)
+        # If WordPress updates an image in place (same URL, new attachment
+        # modification time), invalidate its cached WebP so conversion refreshes it.
+        previous_by_id = {int(x.get("id", 0)): x for x in previous_items if isinstance(x, dict)}
+        for item in refreshed_items:
+            old_item = previous_by_id.get(int(item.get("id", 0)))
+            if old_item and old_item.get("source_url") == item.get("source_url") and old_item.get("modified_gmt") != item.get("modified_gmt"):
+                cache_name = hashlib.sha256(item["source_url"].encode("utf-8")).hexdigest()[:20] + ".webp"
+                (state_dir / "webp" / cache_name).unlink(missing_ok=True)
+        media[str(pid)] = refreshed_items
 
     # Validate every published product has an image record before writing.
     missing = [pid for pid in products if str(pid) not in media]
@@ -260,7 +290,7 @@ def main():
         "version": STATE_VERSION,
         "initialized": True,
         "last_successful_sync_cutoff_utc": cutoff,
-        "last_event_id": payload.get("event_id"),
+        "last_event_ids": event_ids,
         "last_reasons": sorted(reasons),
         "product_count": len(ordered_products),
         "category_count": len(categories),
