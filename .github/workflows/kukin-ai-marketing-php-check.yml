@@ -41,3 +41,26 @@ jobs:
         run: |
           find wordpress-plugin/kukin-ai-marketing -type f -name "*.php" -print0 |
             xargs -0 -n1 php -l
+
+  package-plugin:
+    name: Package WordPress plugin
+    runs-on: ubuntu-latest
+    needs: php-lint
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Create installable ZIP
+        shell: bash
+        run: |
+          mkdir -p dist
+          cd wordpress-plugin
+          zip -r ../dist/kukin-ai-marketing-0.2.0.zip kukin-ai-marketing             -x "*/.git/*" "*/.DS_Store"
+
+      - name: Upload plugin ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: kukin-ai-marketing-0.2.0
+          path: dist/kukin-ai-marketing-0.2.0.zip
+          if-no-files-found: error
+          retention-days: 30
