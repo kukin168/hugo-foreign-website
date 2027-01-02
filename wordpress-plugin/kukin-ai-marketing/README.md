@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.5.3
+Version: 0.5.4
 
 ## Purpose
 
@@ -61,3 +61,8 @@ The existing Hugo workflow continues to handle the build and Hostinger staging/p
 
 - The close control on either language's Content Editor or SEO panel permanently removes both panels for that language on the current article, deletes that language's title, content and SEO metadata, and records a non-restorable per-article removal flag. The other language and all other articles are unaffected.
 - Clicking the language-panel close control confirms the destructive action and immediately saves the current draft. Removed language panels are not restored by refresh, reopening the editor, or legacy generated metadata initialization.
+
+
+## Version 0.5.4
+
+- Registers editor metaboxes through both the generic WordPress hook and the post-type-specific hooks, accepting either WordPress callback signature. This prevents the bilingual content, SEO, Product Images and AI Suggestions panels from being skipped when the generic hook does not supply the expected post object.
