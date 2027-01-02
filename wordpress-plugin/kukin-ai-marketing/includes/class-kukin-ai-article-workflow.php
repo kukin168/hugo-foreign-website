@@ -12,7 +12,9 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'remove_native_editor' ), 99 );
-		add_action( 'add_meta_boxes', array( __CLASS__, 'register_editor_boxes' ), 99 );
+		add_action( 'add_meta_boxes', array( __CLASS__, 'register_editor_boxes' ), 99, 2 );
+		add_action( 'add_meta_boxes_' . self::DRAFT_TYPE, array( __CLASS__, 'register_editor_boxes_for_post' ), 99, 1 );
+		add_action( 'add_meta_boxes_' . self::LIVE_TYPE, array( __CLASS__, 'register_editor_boxes_for_post' ), 99, 1 );
 		add_action( 'added_post_meta', array( __CLASS__, 'initialize_generated_draft' ), 10, 4 );
 		add_action( 'admin_notices', array( __CLASS__, 'render_workflow_notice' ) );
 		add_action( 'admin_footer-post.php', array( __CLASS__, 'render_metabox_hide_controls' ) );
@@ -102,7 +104,18 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		return '' !== $title || '' !== $content;
 	}
 
+	public static function register_editor_boxes_for_post( $post ) {
+		if ( ! $post instanceof WP_Post ) { return; }
+		self::register_editor_boxes( $post->post_type, $post );
+	}
+
 	public static function register_editor_boxes( $post_type = '', $post = null ) {
+		// WordPress fires both the generic and post-type-specific meta-box hooks.
+		// Accept either callback signature so custom editor panels are never skipped.
+		if ( $post_type instanceof WP_Post && null === $post ) {
+			$post = $post_type;
+			$post_type = $post->post_type;
+		}
 		if ( ! $post instanceof WP_Post ) { return; }
 		foreach ( array( self::DRAFT_TYPE, self::LIVE_TYPE ) as $type ) {
 			if ( $type !== $post_type ) { continue; }
