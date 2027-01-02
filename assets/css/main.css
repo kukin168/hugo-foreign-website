@@ -718,6 +718,22 @@ button, input, textarea { font: inherit; }
   object-fit: contain !important;
   object-position: center !important;
 }
+/* Reset nested figures produced by WordPress content; otherwise browser defaults add 40px side and vertical margins. */
+.insights-article .insights-article-images .insights-article-image figure {
+  display: block !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+/* WordPress may leave an empty gallery placeholder at the end of article text. */
+.insights-article .insights-article-body .insights-gallery:empty {
+  display: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 0 !important;
+}
 @media (max-width: 600px) {
   .insights-article .insights-article-images {
     gap: 18px !important;
