@@ -147,6 +147,28 @@ jobs:
       - name: Convert only uncached WordPress product images to WebP
         run: python scripts/convert_images.py
 
+      - name: Audit selected ACF product fields in generated bilingual HTML
+        run: |
+          set -euo pipefail
+          python scripts/audit_product_integrity.py \
+            --products data/kukin/products.json \
+            --public public \
+            --report product-integrity-report.json
+          {
+            echo "### KUKIN ACF Product Integrity Audit"
+            echo "Only the explicitly configured ACF fields are checked."
+            echo "Empty WordPress ACF values are reported as SOURCE_EMPTY warnings, not Hugo data loss."
+            echo 'See the product-integrity-report.json artifact for product-by-product findings.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload ACF integrity audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: kukin-product-integrity-report
+          path: product-integrity-report.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Validate generated website
         run: |
           set -euo pipefail
