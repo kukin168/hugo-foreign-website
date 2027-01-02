@@ -1,6 +1,14 @@
 {{ define "main" }}
 <article class="container section-space insights-article">
-  <header>
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ "/" | relLangURL }}">{{ if eq .Site.Language.Lang "es" }}Inicio{{ else }}Home{{ end }}</a>
+    <span aria-hidden="true">›</span>
+    <a href="{{ "/insights/" | relLangURL }}">{{ if eq .Site.Language.Lang "es" }}Ideas y artículos{{ else }}Insights{{ end }}</a>
+    <span aria-hidden="true">›</span>
+    <span aria-current="page">{{ .Title }}</span>
+  </nav>
+  <a class="insights-back-link" href="{{ "/insights/" | relLangURL }}">← {{ if eq .Site.Language.Lang "es" }}Volver a artículos{{ else }}Back to Insights{{ end }}</a>
+  <header class="insights-article-header">
     <h1>{{ .Title }}</h1>
     {{ with .Params.description }}<p class="insights-summary">{{ . }}</p>{{ end }}
     {{ with .Params.featured_image }}
