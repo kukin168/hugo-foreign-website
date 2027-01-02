@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.5.1
+Version: 0.5.2
 
 ## Purpose
 
@@ -41,7 +41,10 @@ The existing Hugo workflow continues to handle the build and Hostinger staging/p
 - Published content is exposed by the export endpoint; drafts and Trash items are never exported.
 - API keys are stored in the WordPress options database. Restrict administrator and database access; never commit real keys to source control.
 
-## Version 0.5.1
+## Version 0.5.2
+
+- Treats an intentionally empty language content field as deleted instead of falling back to the legacy bilingual body.
+- Removes SEO metadata when all fields for a language are cleared, and hides that language's content and SEO panels after saving when no data remains.
 
 - Removes the legacy combined image/SEO metabox so the six dedicated panels are the only editor controls; the image list and Media Library picker use a single set of element IDs.
 - Hides the redundant native WordPress title field. The admin article title follows the English editor title when present, otherwise the Spanish editor title; an intentionally blank English title is not repopulated.
