@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.5.2
+Version: 0.5.3
 
 ## Purpose
 
@@ -55,3 +55,9 @@ The existing Hugo workflow continues to handle the build and Hostinger staging/p
 - Adds independent bilingual content and SEO panels, image management, AI suggestions and panel visibility controls.
 - Adds independent copy, move, publish, unpublish and Trash/restore behavior.
 - Adds the public published-article export contract and Hugo synchronization script.
+
+
+## Version 0.5.3
+
+- The close control on either language's Content Editor or SEO panel permanently removes both panels for that language on the current article, deletes that language's title, content and SEO metadata, and records a non-restorable per-article removal flag. The other language and all other articles are unaffected.
+- Clicking the language-panel close control confirms the destructive action and immediately saves the current draft. Removed language panels are not restored by refresh, reopening the editor, or legacy generated metadata initialization.
