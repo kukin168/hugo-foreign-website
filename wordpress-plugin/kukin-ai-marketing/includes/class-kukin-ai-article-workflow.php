@@ -79,16 +79,42 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		}
 	}
 
-	public static function register_editor_boxes() {
+	private static function language_has_seo( $post_id, $lang ) {
+		$data = get_post_meta( $post_id, '_kukin_product_seo_' . $lang, true );
+		if ( ! is_array( $data ) ) { return false; }
+		foreach ( array( 'title', 'description', 'keywords', 'image_alt' ) as $field ) {
+			if ( isset( $data[ $field ] ) && '' !== trim( (string) $data[ $field ] ) ) { return true; }
+		}
+		return false;
+	}
+
+	private static function language_has_editor_data( $post, $lang ) {
+		$title = trim( (string) get_post_meta( $post->ID, '_kukin_article_title_' . $lang, true ) );
+		$content = trim( (string) self::content_value( $post, $lang ) );
+		return '' !== $title || '' !== $content;
+	}
+
+	public static function register_editor_boxes( $post_type = '', $post = null ) {
+		if ( ! $post instanceof WP_Post ) { return; }
 		foreach ( array( self::DRAFT_TYPE, self::LIVE_TYPE ) as $type ) {
+			if ( $type !== $post_type ) { continue; }
 			remove_meta_box( 'kukin-product-copy-source', $type, 'normal' );
 			remove_meta_box( 'kukin-insight-bilingual', $type, 'normal' );
 			remove_meta_box( 'kukin-insight-original', $type, 'normal' );
 
-			add_meta_box( 'kukin-article-en-content', __( '1. English Content Editor', 'kukin-ai-marketing' ), array( __CLASS__, 'render_content_box' ), $type, 'normal', 'high', array( 'lang' => 'en' ) );
-			add_meta_box( 'kukin-article-es-content', __( '2. Spanish Content Editor', 'kukin-ai-marketing' ), array( __CLASS__, 'render_content_box' ), $type, 'normal', 'high', array( 'lang' => 'es' ) );
-			add_meta_box( 'kukin-article-en-seo', __( '3. English SEO', 'kukin-ai-marketing' ), array( __CLASS__, 'render_seo_box' ), $type, 'normal', 'default', array( 'lang' => 'en' ) );
-			add_meta_box( 'kukin-article-es-seo', __( '4. Spanish SEO', 'kukin-ai-marketing' ), array( __CLASS__, 'render_seo_box' ), $type, 'normal', 'default', array( 'lang' => 'es' ) );
+			$is_new = 'auto-draft' === $post->post_status;
+			foreach ( array( 'en', 'es' ) as $lang ) {
+				if ( $is_new || self::language_has_editor_data( $post, $lang ) ) {
+					$number = 'en' === $lang ? '1' : '2';
+					$label = 'en' === $lang ? __( 'English Content Editor', 'kukin-ai-marketing' ) : __( 'Spanish Content Editor', 'kukin-ai-marketing' );
+					add_meta_box( 'kukin-article-' . $lang . '-content', $number . '. ' . $label, array( __CLASS__, 'render_content_box' ), $type, 'normal', 'high', array( 'lang' => $lang ) );
+				}
+				if ( $is_new || self::language_has_seo( $post->ID, $lang ) ) {
+					$number = 'en' === $lang ? '3' : '4';
+					$label = 'en' === $lang ? __( 'English SEO', 'kukin-ai-marketing' ) : __( 'Spanish SEO', 'kukin-ai-marketing' );
+					add_meta_box( 'kukin-article-' . $lang . '-seo', $number . '. ' . $label, array( __CLASS__, 'render_seo_box' ), $type, 'normal', 'default', array( 'lang' => $lang ) );
+				}
+			}
 			add_meta_box( 'kukin-article-images', __( '5. Product Images', 'kukin-ai-marketing' ), array( __CLASS__, 'render_images_box' ), $type, 'normal', 'default' );
 			add_meta_box( 'kukin-article-suggestions', __( '6. AI Suggestions', 'kukin-ai-marketing' ), array( __CLASS__, 'render_suggestions_box' ), $type, 'normal', 'low' );
 		}
@@ -97,7 +123,9 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	private static function content_value( $post, $lang ) {
 		$key = '_kukin_article_content_' . $lang;
 		$value = get_post_meta( $post->ID, $key, true );
-		if ( is_string( $value ) && '' !== trim( $value ) ) { return $value; }
+		// An existing empty meta value is an intentional deletion. Never restore it
+		// from the legacy bilingual post_content during a later editor refresh.
+		if ( metadata_exists( 'post', $post->ID, $key ) ) { return is_string( $value ) ? $value : ''; }
 		// One-time compatibility migration from the bilingual editor body used in v0.4.x.
 		$body = (string) $post->post_content;
 		$pattern = 'en' === $lang
@@ -234,12 +262,16 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 			$seo_key = '_kukin_product_seo_' . $lang;
 			if ( isset( $_POST[ $seo_key ] ) && is_array( $_POST[ $seo_key ] ) ) {
 				$input = wp_unslash( $_POST[ $seo_key ] );
-				update_post_meta( $post_id, $seo_key, array(
+				$seo = array(
 					'title' => isset( $input['title'] ) ? sanitize_text_field( $input['title'] ) : '',
 					'description' => isset( $input['description'] ) ? sanitize_textarea_field( $input['description'] ) : '',
 					'keywords' => isset( $input['keywords'] ) ? sanitize_text_field( $input['keywords'] ) : '',
 					'image_alt' => isset( $input['image_alt'] ) ? sanitize_text_field( $input['image_alt'] ) : '',
-				) );
+				);
+				$has_values = false;
+				foreach ( $seo as $seo_value ) { if ( '' !== trim( (string) $seo_value ) ) { $has_values = true; break; } }
+				if ( $has_values ) { update_post_meta( $post_id, $seo_key, $seo ); }
+				else { delete_post_meta( $post_id, $seo_key ); }
 			}
 		}
 		$en = get_post_meta( $post_id, '_kukin_article_content_en', true );
