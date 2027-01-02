@@ -14,7 +14,7 @@ KUKIN AI Marketing Lite is a WordPress-admin workspace for generating bilingual 
 - Saves generated copy as an independent WordPress draft. Product data is read only during generation; later editing, copying, publishing, unpublishing and deletion operate on the saved article record.
 - Renames Product Copy Drafts to **Article Drafts**, with English Drafts and Spanish Drafts list filters.
 - Provides six independent editor panels: English Content Editor, Spanish Content Editor, English SEO, Spanish SEO, Product Images, and AI Suggestions.
-- Editor panels can be hidden with their top-right close control and restored through Screen Options. Hiding a panel does not delete its saved data.
+- Non-language panels can be hidden and restored through Screen Options. The top-right close control on either language's Content Editor or SEO panel permanently removes both panels for that language from the current article, deletes its title/content/SEO data, and cannot be undone.
 - Product Images supports remove-from-article, add-from-Media-Library and drag-to-reorder. Removing an image never deletes the Media Library attachment or changes the source WooCommerce product.
 - Each draft row provides Copy and Move actions. Copy creates a new independent draft, duplicates article metadata and image selections, appends COPY (or COPY 2, COPY 3, etc.), and defaults to English Drafts.
 - Publishing a draft is the user's approval action. A publishable draft must contain exactly one language and must not retain SEO values for the other language.
