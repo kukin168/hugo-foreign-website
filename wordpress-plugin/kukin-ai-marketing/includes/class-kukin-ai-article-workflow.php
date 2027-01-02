@@ -17,6 +17,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		add_action( 'add_meta_boxes_' . self::LIVE_TYPE, array( __CLASS__, 'register_editor_boxes_for_post' ), 99, 1 );
 		add_action( 'added_post_meta', array( __CLASS__, 'initialize_generated_draft' ), 10, 4 );
 		add_action( 'admin_notices', array( __CLASS__, 'render_workflow_notice' ) );
+		add_action( 'admin_init', array( __CLASS__, 'redirect_new_insight_to_drafts' ) );
 		add_action( 'admin_footer-post.php', array( __CLASS__, 'render_metabox_hide_controls' ) );
 		add_action( 'admin_footer-post-new.php', array( __CLASS__, 'render_metabox_hide_controls' ) );
 		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_editor_assets' ) );
@@ -38,6 +39,13 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		add_filter( 'bulk_actions-edit-' . self::LIVE_TYPE, array( __CLASS__, 'remove_insight_trash_bulk_action' ) );
 		add_action( 'transition_post_status', array( __CLASS__, 'capture_publish_action' ), 20, 3 );
 		add_action( 'rest_api_init', array( __CLASS__, 'register_export_route' ) );
+	}
+
+	public static function redirect_new_insight_to_drafts() {
+		global $pagenow;
+		if ( 'post-new.php' !== $pagenow || ! isset( $_GET['post_type'] ) || self::LIVE_TYPE !== sanitize_key( wp_unslash( $_GET['post_type'] ) ) ) { return; }
+		wp_safe_redirect( admin_url( 'post-new.php?post_type=' . self::DRAFT_TYPE ) );
+		exit;
 	}
 
 	public static function remove_native_editor() {
@@ -484,7 +492,8 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 				if(!marker){marker=document.createElement('input');marker.type='hidden';marker.name='_kukin_remove_language['+lang+']';marker.value='1';form.appendChild(marker);}
 				['content','seo'].forEach(function(part){var box=document.getElementById('kukin-article-'+lang+'-'+part);if(box){box.remove();}});
 				var save=form.querySelector('#save-post');
-				if(save){save.click();}else{var update=form.querySelector('#publish');if(update){update.click();}}
+				if(save){save.click();}
+				else if(form.querySelector('input[name="post_status"][value="publish"]')){var update=form.querySelector('#publish');if(update){update.click();}}
 			}
 			document.querySelectorAll('#poststuff .postbox').forEach(function(box){
 				if(box.querySelector('.kukin-hide-box'))return;
@@ -541,13 +550,15 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		$seo_es = get_post_meta( $post->ID, '_kukin_product_seo_es', true );
 		$has_en_seo = is_array( $seo_en ) && ( ! empty( $seo_en['title'] ) || ! empty( $seo_en['description'] ) || ! empty( $seo_en['keywords'] ) || ! empty( $seo_en['image_alt'] ) );
 		$has_es_seo = is_array( $seo_es ) && ( ! empty( $seo_es['title'] ) || ! empty( $seo_es['description'] ) || ! empty( $seo_es['keywords'] ) || ! empty( $seo_es['image_alt'] ) );
-		if ( ( '' === $en && '' === $es ) || ( '' !== $en && '' !== $es ) || ( '' !== $en && $has_es_seo ) || ( '' !== $es && $has_en_seo ) ) {
-			wp_update_post( array( 'ID' => $post->ID, 'post_status' => 'draft' ) );
-			set_transient( 'kukin_article_publish_language_notice_' . get_current_user_id(), 1, MINUTE_IN_SECONDS );
-			return;
-		}
-		$lang = '' !== $es ? 'es' : 'en';
+		// The selected Drafts bucket is the user's language decision.
+		// Do not inspect or reject article text or SEO language during publishing.
+		$lang = get_post_meta( $post->ID, '_kukin_draft_bucket', true );
+		if ( ! in_array( $lang, array( 'en', 'es' ), true ) ) { $lang = 'en'; }
 		$title = get_post_meta( $post->ID, '_kukin_article_title_' . $lang, true );
+		if ( ! $title ) {
+			$other = 'en' === $lang ? 'es' : 'en';
+			$title = get_post_meta( $post->ID, '_kukin_article_title_' . $other, true );
+		}
 		if ( $title ) { wp_update_post( array( 'ID' => $post->ID, 'post_title' => $title, 'post_name' => sanitize_title( $title ) ) ); }
 		update_post_meta( $post->ID, '_kukin_article_language', $lang );
 		update_post_meta( $post->ID, '_kukin_article_sync_state', 'pending' );
