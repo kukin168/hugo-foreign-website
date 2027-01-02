@@ -112,8 +112,14 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		$lang = isset( $box['args']['lang'] ) ? $box['args']['lang'] : 'en';
 		$value = self::content_value( $post, $lang );
 		$editor_id = 'kukin-article-content-' . $lang;
-		$title = get_post_meta( $post->ID, '_kukin_article_title_' . $lang, true );
-		if ( '' === $title ) { $original = get_post_meta( $post->ID, '_kukin_ai_original_product_copy', true ); if ( is_array( $original ) && ! empty( $original[ 'title_' . $lang ] ) ) { $title = $original[ 'title_' . $lang ]; } }
+		$title_meta_key = '_kukin_article_title_' . $lang;
+		$title = get_post_meta( $post->ID, $title_meta_key, true );
+		// Use legacy generated data only when this title meta has never been created.
+		// An intentionally cleared title must remain blank so the other language can take precedence.
+		if ( ! metadata_exists( 'post', $post->ID, $title_meta_key ) ) {
+			$original = get_post_meta( $post->ID, '_kukin_ai_original_product_copy', true );
+			if ( is_array( $original ) && ! empty( $original[ 'title_' . $lang ] ) ) { $title = $original[ 'title_' . $lang ]; }
+		}
 		echo '<p><label><strong>' . esc_html( 'en' === $lang ? __( 'English article title', 'kukin-ai-marketing' ) : __( 'Spanish article title', 'kukin-ai-marketing' ) ) . '</strong></label><input class="large-text" type="text" name="_kukin_article_title_' . esc_attr( $lang ) . '" value="' . esc_attr( $title ) . '" /></p>';
 		wp_editor( $value, $editor_id, array(
 			'textarea_name' => '_kukin_article_content_' . $lang,
