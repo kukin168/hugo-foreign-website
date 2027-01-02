@@ -46,12 +46,14 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 
 	public static function initialize_generated_draft( $meta_id, $post_id, $meta_key, $meta_value ) {
 		if ( '_kukin_ai_original_product_copy' !== $meta_key || ! is_array( $meta_value ) || self::DRAFT_TYPE !== get_post_type( $post_id ) ) { return; }
-		if ( ! empty( $meta_value['title_en'] ) ) {
+		if ( self::language_is_removed( $post_id, 'en' ) ) { /* The user permanently removed this language from this article. */ }
+		elseif ( ! empty( $meta_value['title_en'] ) ) {
 			update_post_meta( $post_id, '_kukin_article_title_en', sanitize_text_field( $meta_value['title_en'] ) );
 			wp_update_post( array( 'ID' => $post_id, 'post_title' => sanitize_text_field( $meta_value['title_en'] ), 'post_name' => sanitize_title( $meta_value['title_en'] ) ) );
 		}
-		if ( ! empty( $meta_value['title_es'] ) ) { update_post_meta( $post_id, '_kukin_article_title_es', sanitize_text_field( $meta_value['title_es'] ) ); }
+		if ( ! self::language_is_removed( $post_id, 'es' ) && ! empty( $meta_value['title_es'] ) ) { update_post_meta( $post_id, '_kukin_article_title_es', sanitize_text_field( $meta_value['title_es'] ) ); }
 		foreach ( array( 'en', 'es' ) as $lang ) {
+			if ( self::language_is_removed( $post_id, $lang ) ) { continue; }
 			$body = '';
 			$short = isset( $meta_value['short_copy_' . $lang] ) ? trim( (string) $meta_value['short_copy_' . $lang] ) : '';
 			$long = isset( $meta_value['long_copy_' . $lang] ) ? (string) $meta_value['long_copy_' . $lang] : '';
@@ -79,7 +81,12 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		}
 	}
 
+	private static function language_is_removed( $post_id, $lang ) {
+		return '1' === (string) get_post_meta( $post_id, '_kukin_language_removed_' . $lang, true );
+	}
+
 	private static function language_has_seo( $post_id, $lang ) {
+		if ( self::language_is_removed( $post_id, $lang ) ) { return false; }
 		$data = get_post_meta( $post_id, '_kukin_product_seo_' . $lang, true );
 		if ( ! is_array( $data ) ) { return false; }
 		foreach ( array( 'title', 'description', 'keywords', 'image_alt' ) as $field ) {
@@ -89,6 +96,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	}
 
 	private static function language_has_editor_data( $post, $lang ) {
+		if ( self::language_is_removed( $post->ID, $lang ) ) { return false; }
 		$title = trim( (string) get_post_meta( $post->ID, '_kukin_article_title_' . $lang, true ) );
 		$content = trim( (string) self::content_value( $post, $lang ) );
 		return '' !== $title || '' !== $content;
@@ -121,6 +129,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	}
 
 	private static function content_value( $post, $lang ) {
+		if ( self::language_is_removed( $post->ID, $lang ) ) { return ''; }
 		$key = '_kukin_article_content_' . $lang;
 		$value = get_post_meta( $post->ID, $key, true );
 		// An existing empty meta value is an intentional deletion. Never restore it
@@ -239,6 +248,15 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		static $saving = array();
 		if ( isset( $saving[ $post_id ] ) ) { return; }
 		$saving[ $post_id ] = true;
+		$remove_languages = isset( $_POST['_kukin_remove_language'] ) && is_array( $_POST['_kukin_remove_language'] ) ? wp_unslash( $_POST['_kukin_remove_language'] ) : array();
+		foreach ( array( 'en', 'es' ) as $removed_lang ) {
+			if ( isset( $remove_languages[ $removed_lang ] ) && '1' === (string) $remove_languages[ $removed_lang ] ) {
+				delete_post_meta( $post_id, '_kukin_article_title_' . $removed_lang );
+				delete_post_meta( $post_id, '_kukin_article_content_' . $removed_lang );
+				delete_post_meta( $post_id, '_kukin_product_seo_' . $removed_lang );
+				update_post_meta( $post_id, '_kukin_language_removed_' . $removed_lang, '1' );
+			}
+		}
 		if ( isset( $_POST['_kukin_product_image_ids'] ) ) {
 			$raw_ids = json_decode( sanitize_text_field( wp_unslash( $_POST['_kukin_product_image_ids'] ) ), true );
 			$selected = array();
@@ -252,6 +270,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 			update_post_meta( $post_id, '_kukin_product_images', $selected );
 		}
 		foreach ( array( 'en', 'es' ) as $lang ) {
+			if ( self::language_is_removed( $post_id, $lang ) ) { continue; }
 			$title_key = '_kukin_article_title_' . $lang;
 			if ( isset( $_POST[ $title_key ] ) ) { update_post_meta( $post_id, $title_key, sanitize_text_field( wp_unslash( $_POST[ $title_key ] ) ) ); }
 			$key = '_kukin_article_content_' . $lang;
@@ -455,7 +474,27 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		if ( ! $screen || ! in_array( $screen->post_type, array( self::DRAFT_TYPE, self::LIVE_TYPE ), true ) ) { return; }
 		?>
 		<script>
-		(function(){document.querySelectorAll('#poststuff .postbox').forEach(function(box){if(box.querySelector('.kukin-hide-box'))return;var header=box.querySelector('.postbox-header');if(!header)return;var button=document.createElement('button');button.type='button';button.className='button-link kukin-hide-box';button.textContent='×';button.setAttribute('aria-label','Hide this panel');button.style.cssText='float:right;margin:5px 10px 0 0;font-size:22px;line-height:20px;text-decoration:none';button.addEventListener('click',function(){if(window.postboxes&&typeof postboxes.pbhide==='function'){postboxes.pbhide(box.id);}else{box.style.display='none';}});header.appendChild(button);});})();
+		(function(){
+			var form=document.getElementById('post');
+			function removeLanguage(lang){
+				if(!window.confirm(lang==='en'?'Permanently remove the English editor and English SEO from this article? This cannot be undone.':'Permanently remove the Spanish editor and Spanish SEO from this article? This cannot be undone.'))return;
+				var marker=form.querySelector('input[name="_kukin_remove_language['+lang+']"]');
+				if(!marker){marker=document.createElement('input');marker.type='hidden';marker.name='_kukin_remove_language['+lang+']';marker.value='1';form.appendChild(marker);}
+				['content','seo'].forEach(function(part){var box=document.getElementById('kukin-article-'+lang+'-'+part);if(box){box.remove();}});
+				var save=form.querySelector('#save-post');
+				if(save){save.click();}else{var update=form.querySelector('#publish');if(update){update.click();}}
+			}
+			document.querySelectorAll('#poststuff .postbox').forEach(function(box){
+				if(box.querySelector('.kukin-hide-box'))return;
+				var header=box.querySelector('.postbox-header');if(!header)return;
+				var button=document.createElement('button');button.type='button';button.className='button-link kukin-hide-box';button.textContent='×';button.setAttribute('aria-label','Hide or permanently remove this panel');button.style.cssText='float:right;margin:5px 10px 0 0;font-size:22px;line-height:20px;text-decoration:none';
+				button.addEventListener('click',function(){
+					var match=box.id.match(/^kukin-article-(en|es)-(content|seo)$/);
+					if(match){removeLanguage(match[1]);return;}
+					if(window.postboxes&&typeof postboxes.pbhide==='function'){postboxes.pbhide(box.id);}else{box.style.display='none';}
+				});header.appendChild(button);
+			});
+		})();
 		</script>
 		<?php
 	}
