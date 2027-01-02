@@ -348,6 +348,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 
 	public static function insight_row_actions( $actions, $post ) {
 		if ( self::LIVE_TYPE !== $post->post_type || 'publish' !== $post->post_status ) { return $actions; }
+		unset( $actions['trash'], $actions['delete'] );
 		$url = wp_nonce_url( admin_url( 'admin-post.php?action=kukin_article_unpublish&post=' . $post->ID ), 'kukin_article_unpublish_' . $post->ID );
 		$target = 'es' === get_post_meta( $post->ID, '_kukin_article_language', true ) ? 'en' : 'es';
 		$move_url = wp_nonce_url( admin_url( 'admin-post.php?action=kukin_article_move_live&post=' . $post->ID . '&language=' . $target ), 'kukin_article_move_live_' . $post->ID );
@@ -476,7 +477,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	}
 
 	public static function insight_views( $views ) {
-		foreach ( array( 'all', 'publish', 'draft', 'pending', 'future', 'private' ) as $key ) { unset( $views[ $key ] ); }
+		foreach ( array( 'all', 'publish', 'draft', 'pending', 'future', 'private', 'trash' ) as $key ) { unset( $views[ $key ] ); }
 		$base = admin_url( 'edit.php?post_type=' . self::LIVE_TYPE );
 		$current = isset( $_GET['kukin_bucket'] ) ? sanitize_key( wp_unslash( $_GET['kukin_bucket'] ) ) : 'en';
 		$views['kukin_english'] = '<a class="' . ( 'en' === $current ? 'current' : '' ) . '" href="' . esc_url( add_query_arg( 'kukin_bucket', 'en', $base ) ) . '">' . esc_html__( 'English Insights', 'kukin-ai-marketing' ) . '</a>';
