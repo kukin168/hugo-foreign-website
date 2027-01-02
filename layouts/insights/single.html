@@ -12,11 +12,17 @@
     <h1>{{ .Title }}</h1>
     {{ with .Params.description }}<p class="insights-summary">{{ . }}</p>{{ end }}
   </header>
+  {{ $articleContent := .Content }}
+  {{ $inlineImages := findRE "(?s)<figure\\b[^>]*>.*?</figure>|<img\\b[^>]*>" $articleContent }}
+  {{ $articleContent = replaceRE "(?s)<figure\\b[^>]*>.*?</figure>|<img\\b[^>]*>" "" $articleContent }}
   <div class="insights-article-body">
-    {{ .Content }}
+    {{ $articleContent | safeHTML }}
   </div>
-  {{ if or .Params.featured_image .Params.gallery }}
+  {{ if or $inlineImages .Params.featured_image .Params.gallery }}
     <div class="insights-article-images">
+      {{ range $inlineImages }}
+        <figure class="insights-article-image">{{ . | safeHTML }}</figure>
+      {{ end }}
       {{ with .Params.featured_image }}
         <figure class="insights-article-image">
           <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy">
