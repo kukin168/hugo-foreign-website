@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.5.4
+Version: 0.5.5
 
 ## Purpose
 
@@ -66,3 +66,16 @@ The existing Hugo workflow continues to handle the build and Hostinger staging/p
 ## Version 0.5.4
 
 - Registers editor metaboxes through both the generic WordPress hook and the post-type-specific hooks, accepting either WordPress callback signature. This prevents the bilingual content, SEO, Product Images and AI Suggestions panels from being skipped when the generic hook does not supply the expected post object.
+
+
+## Version 0.5.5
+
+- Article Drafts list now shows only English Drafts, Spanish Drafts and Trash; English Drafts is the default view. The redundant WordPress All and Draft views are removed.
+- Insights list now shows only English Insights and Spanish Insights; English Insights is the default view. The redundant All and Published views are removed.
+- The Drafts post type's Add New action is labelled **Add Article**. Direct creation of Insights records is disabled; new articles are created in Article Drafts and enter Insights only through the user's Publish action.
+- The language close-control script is loaded on both existing-post and new-post editor screens.
+- Moving a draft or published Insight between language sections changes only its language bucket/assignment. It does not validate, move, overwrite or delete language content or SEO fields.
+- Publishing uses the selected Drafts bucket as the destination language, without inspecting the language of the article text or SEO fields. The user is responsible for choosing the intended language section.
+- The public Insights export uses the selected language fields when present and falls back to the preserved source-language content/SEO when the target-language fields are empty, so manual language moves do not silently export an empty article.
+- Copying an article clears per-article permanent language-removal flags so the copy is independent of the source article.
+- SEO panels remain available for a language that has article content even when its SEO fields are currently blank.
