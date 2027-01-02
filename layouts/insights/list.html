@@ -1,10 +1,15 @@
 {{ define "main" }}
-<section class="container section-space">
-  <header class="content-width">
+<section class="container section-space insights-page">
+  <header class="insights-page-header">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ "/" | relLangURL }}">{{ if eq .Site.Language.Lang "es" }}Inicio{{ else }}Home{{ end }}</a>
+      <span aria-hidden="true">›</span>
+      <span aria-current="page">{{ .Title }}</span>
+    </nav>
     <h1>{{ .Title }}</h1>
     {{ with .Params.description }}<p>{{ . }}</p>{{ end }}
   </header>
-  <div class="content-width insights-list">
+  <div class="insights-list">
     {{ $pages := .Paginator.Pages }}
     {{ range $pages }}
       <article class="insights-card">
@@ -13,9 +18,11 @@
             <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy">
           </a>
         {{ end }}
-        <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
-        {{ with .Params.description }}<p>{{ . }}</p>{{ else }}<p>{{ .Summary | plainify }}</p>{{ end }}
-        <a href="{{ .RelPermalink }}">{{ if eq .Site.Language.Lang "es" }}Leer artículo{{ else }}Read Article{{ end }} →</a>
+        <div class="insights-card-content">
+          <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+          {{ with .Params.description }}<p>{{ . }}</p>{{ else }}<p>{{ .Summary | plainify }}</p>{{ end }}
+          <a class="insights-read-link" href="{{ .RelPermalink }}">{{ if eq .Site.Language.Lang "es" }}Leer artículo{{ else }}Read Article{{ end }} →</a>
+        </div>
       </article>
     {{ else }}
       <p>{{ if eq .Site.Language.Lang "es" }}Próximamente publicaremos nuevos artículos.{{ else }}New articles will be published here soon.{{ end }}</p>
