@@ -139,7 +139,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 					$label = 'en' === $lang ? __( 'English Content Editor', 'kukin-ai-marketing' ) : __( 'Spanish Content Editor', 'kukin-ai-marketing' );
 					add_meta_box( 'kukin-article-' . $lang . '-content', $number . '. ' . $label, array( __CLASS__, 'render_content_box' ), $type, 'normal', 'high', array( 'lang' => $lang ) );
 				}
-				if ( $is_new || self::language_has_seo( $post->ID, $lang ) ) {
+				if ( $is_new || self::language_has_editor_data( $post, $lang ) || self::language_has_seo( $post->ID, $lang ) ) {
 					$number = 'en' === $lang ? '3' : '4';
 					$label = 'en' === $lang ? __( 'English SEO', 'kukin-ai-marketing' ) : __( 'Spanish SEO', 'kukin-ai-marketing' );
 					add_meta_box( 'kukin-article-' . $lang . '-seo', $number . '. ' . $label, array( __CLASS__, 'render_seo_box' ), $type, 'normal', 'default', array( 'lang' => $lang ) );
@@ -399,6 +399,10 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		wp_update_post( array( 'ID' => $new_id, 'post_title' => $title, 'post_name' => sanitize_title( $title ) ) );
 		delete_post_meta( $new_id, '_kukin_article_language' );
 		delete_post_meta( $new_id, '_kukin_article_sync_state' );
+		// A copied article is a new independent record; language removals apply
+		// only to the source article and must not be inherited by the copy.
+		delete_post_meta( $new_id, '_kukin_language_removed_en' );
+		delete_post_meta( $new_id, '_kukin_language_removed_es' );
 		update_post_meta( $new_id, '_kukin_article_copy_source_id', $id );
 		self::redirect_list( self::DRAFT_TYPE, 'en' );
 	}
