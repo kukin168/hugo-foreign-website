@@ -62,6 +62,7 @@ final class KUKIN_AI_Marketing_Insights {
 				'menu_icon'           => 'dashicons-media-text',
 				'supports'            => array( 'title', 'editor', 'revisions' ),
 				'capability_type'     => 'post',
+				'capabilities'         => array( 'create_posts' => 'do_not_allow' ),
 				'map_meta_cap'        => true,
 			)
 		);
