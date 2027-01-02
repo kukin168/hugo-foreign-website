@@ -444,7 +444,6 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 		// the article content matches the destination; preserve every language field.
 		update_post_meta( $id, '_kukin_article_language', $lang );
 		update_post_meta( $id, '_kukin_article_sync_state', 'pending' );
-		update_post_meta( $id, '_kukin_article_sync_state', 'pending' );
 		self::redirect_list( self::LIVE_TYPE, $lang );
 	}
 
@@ -550,12 +549,6 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 
 	public static function capture_publish_action( $new_status, $old_status, $post ) {
 		if ( self::DRAFT_TYPE !== $post->post_type || 'publish' !== $new_status || 'publish' === $old_status ) { return; }
-		$en = trim( (string) get_post_meta( $post->ID, '_kukin_article_content_en', true ) );
-		$es = trim( (string) get_post_meta( $post->ID, '_kukin_article_content_es', true ) );
-		$seo_en = get_post_meta( $post->ID, '_kukin_product_seo_en', true );
-		$seo_es = get_post_meta( $post->ID, '_kukin_product_seo_es', true );
-		$has_en_seo = is_array( $seo_en ) && ( ! empty( $seo_en['title'] ) || ! empty( $seo_en['description'] ) || ! empty( $seo_en['keywords'] ) || ! empty( $seo_en['image_alt'] ) );
-		$has_es_seo = is_array( $seo_es ) && ( ! empty( $seo_es['title'] ) || ! empty( $seo_es['description'] ) || ! empty( $seo_es['keywords'] ) || ! empty( $seo_es['image_alt'] ) );
 		// The selected Drafts bucket is the user's language decision.
 		// Do not inspect or reject article text or SEO language during publishing.
 		$lang = get_post_meta( $post->ID, '_kukin_draft_bucket', true );
