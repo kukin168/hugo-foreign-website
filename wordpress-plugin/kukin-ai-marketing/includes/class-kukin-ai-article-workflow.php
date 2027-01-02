@@ -447,7 +447,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	public static function filter_admin_lists( $query ) {
 		if ( ! is_admin() || ! $query->is_main_query() ) { return; }
 		$type = $query->get( 'post_type' );
-		if ( self::DRAFT_TYPE === $type ) {
+		if ( self::DRAFT_TYPE === $type && 'trash' !== $query->get( 'post_status' ) ) {
 			$bucket = isset( $_GET['kukin_bucket'] ) ? sanitize_key( wp_unslash( $_GET['kukin_bucket'] ) ) : 'en';
 			if ( in_array( $bucket, array( 'en', 'es' ), true ) ) {
 				$meta_query = array( array( 'key' => '_kukin_draft_bucket', 'value' => $bucket ) );
@@ -455,7 +455,7 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 				$query->set( 'meta_query', $meta_query );
 			}
 		}
-		if ( self::LIVE_TYPE === $type ) {
+		if ( self::LIVE_TYPE === $type && 'trash' !== $query->get( 'post_status' ) ) {
 			$bucket = isset( $_GET['kukin_bucket'] ) ? sanitize_key( wp_unslash( $_GET['kukin_bucket'] ) ) : 'en';
 			if ( in_array( $bucket, array( 'en', 'es' ), true ) ) {
 				$query->set( 'meta_query', array( array( 'key' => '_kukin_article_language', 'value' => $bucket ) ) );
