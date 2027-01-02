@@ -1,6 +1,6 @@
 # KUKIN AI Marketing Lite
 
-Version: 0.5.0
+Version: 0.5.1
 
 ## Purpose
 
@@ -41,7 +41,7 @@ The existing Hugo workflow continues to handle the build and Hostinger staging/p
 - Published content is exposed by the export endpoint; drafts and Trash items are never exported.
 - API keys are stored in the WordPress options database. Restrict administrator and database access; never commit real keys to source control.
 
-## Version 0.5.0
+## Version 0.5.1
 
 - Adds the Article Drafts and language-separated Insights editorial workflow.
 - Adds independent bilingual content and SEO panels, image management, AI suggestions and panel visibility controls.
