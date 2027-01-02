@@ -15,14 +15,20 @@
   <div class="insights-article-body">
     {{ .Content }}
   </div>
-  {{ with .Params.featured_image }}
-    <figure class="insights-hero-image insights-article-images">
-      <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy">
-    </figure>
-  {{ end }}
-  {{ with .Params.gallery }}
-    <div class="insights-gallery insights-article-images">
-      {{ range . }}<figure><img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy"></figure>{{ end }}
+  {{ if or .Params.featured_image .Params.gallery }}
+    <div class="insights-article-images">
+      {{ with .Params.featured_image }}
+        <figure class="insights-article-image">
+          <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy">
+        </figure>
+      {{ end }}
+      {{ with .Params.gallery }}
+        {{ range . }}
+          <figure class="insights-article-image">
+            <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy">
+          </figure>
+        {{ end }}
+      {{ end }}
     </div>
   {{ end }}
 </article>
