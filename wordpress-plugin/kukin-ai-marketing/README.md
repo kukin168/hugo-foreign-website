@@ -43,6 +43,11 @@ The existing Hugo workflow continues to handle the build and Hostinger staging/p
 
 ## Version 0.5.1
 
+- Removes the legacy combined image/SEO metabox so the six dedicated panels are the only editor controls; the image list and Media Library picker use a single set of element IDs.
+- Hides the redundant native WordPress title field. The admin article title follows the English editor title when present, otherwise the Spanish editor title; an intentionally blank English title is not repopulated.
+- Adds a re-entrancy guard to editor saving and removes the duplicate legacy save handler to reduce nested save operations.
+- Preserves the COPY suffix after metadata cloning, so copied article titles remain distinguishable.
+- Treats English/Spanish draft lists as organizational buckets, allowing a bilingual draft or copy to move either way without deleting content or SEO fields.
 - Adds the Article Drafts and language-separated Insights editorial workflow.
 - Adds independent bilingual content and SEO panels, image management, AI suggestions and panel visibility controls.
 - Adds independent copy, move, publish, unpublish and Trash/restore behavior.
