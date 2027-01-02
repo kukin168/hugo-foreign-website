@@ -11,14 +11,19 @@
   <header class="insights-article-header">
     <h1>{{ .Title }}</h1>
     {{ with .Params.description }}<p class="insights-summary">{{ . }}</p>{{ end }}
-    {{ with .Params.featured_image }}
-      <figure class="insights-hero-image">
-        <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="eager">
-      </figure>
-    {{ end }}
   </header>
   <div class="insights-article-body">
     {{ .Content }}
   </div>
+  {{ with .Params.featured_image }}
+    <figure class="insights-hero-image insights-article-images">
+      <img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy">
+    </figure>
+  {{ end }}
+  {{ with .Params.gallery }}
+    <div class="insights-gallery insights-article-images">
+      {{ range . }}<figure><img src="{{ . }}" alt="{{ $.Params.image_alt | default $.Title }}" loading="lazy"></figure>{{ end }}
+    </div>
+  {{ end }}
 </article>
 {{ end }}
