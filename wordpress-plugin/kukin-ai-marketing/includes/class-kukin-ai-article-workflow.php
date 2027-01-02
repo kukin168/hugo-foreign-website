@@ -470,16 +470,18 @@ final class KUKIN_AI_Marketing_Article_Workflow {
 	public static function draft_views( $views ) {
 		foreach ( array( 'all', 'publish', 'draft', 'pending', 'future', 'private' ) as $key ) { unset( $views[ $key ] ); }
 		$base = admin_url( 'edit.php?post_type=' . self::DRAFT_TYPE );
-		$views['kukin_english'] = '<a href="' . esc_url( add_query_arg( 'kukin_bucket', 'en', $base ) ) . '">' . esc_html__( 'English Drafts', 'kukin-ai-marketing' ) . '</a>';
-		$views['kukin_spanish'] = '<a href="' . esc_url( add_query_arg( 'kukin_bucket', 'es', $base ) ) . '">' . esc_html__( 'Spanish Drafts', 'kukin-ai-marketing' ) . '</a>';
+		$current = isset( $_GET['kukin_bucket'] ) ? sanitize_key( wp_unslash( $_GET['kukin_bucket'] ) ) : 'en';
+		$views['kukin_english'] = '<a class="' . ( 'en' === $current ? 'current' : '' ) . '" href="' . esc_url( add_query_arg( 'kukin_bucket', 'en', $base ) ) . '">' . esc_html__( 'English Drafts', 'kukin-ai-marketing' ) . '</a>';
+		$views['kukin_spanish'] = '<a class="' . ( 'es' === $current ? 'current' : '' ) . '" href="' . esc_url( add_query_arg( 'kukin_bucket', 'es', $base ) ) . '">' . esc_html__( 'Spanish Drafts', 'kukin-ai-marketing' ) . '</a>';
 		return $views;
 	}
 
 	public static function insight_views( $views ) {
 		foreach ( array( 'all', 'publish', 'draft', 'pending', 'future', 'private' ) as $key ) { unset( $views[ $key ] ); }
 		$base = admin_url( 'edit.php?post_type=' . self::LIVE_TYPE );
-		$views['kukin_english'] = '<a href="' . esc_url( add_query_arg( 'kukin_bucket', 'en', $base ) ) . '">' . esc_html__( 'English Insights', 'kukin-ai-marketing' ) . '</a>';
-		$views['kukin_spanish'] = '<a href="' . esc_url( add_query_arg( 'kukin_bucket', 'es', $base ) ) . '">' . esc_html__( 'Spanish Insights', 'kukin-ai-marketing' ) . '</a>';
+		$current = isset( $_GET['kukin_bucket'] ) ? sanitize_key( wp_unslash( $_GET['kukin_bucket'] ) ) : 'en';
+		$views['kukin_english'] = '<a class="' . ( 'en' === $current ? 'current' : '' ) . '" href="' . esc_url( add_query_arg( 'kukin_bucket', 'en', $base ) ) . '">' . esc_html__( 'English Insights', 'kukin-ai-marketing' ) . '</a>';
+		$views['kukin_spanish'] = '<a class="' . ( 'es' === $current ? 'current' : '' ) . '" href="' . esc_url( add_query_arg( 'kukin_bucket', 'es', $base ) ) . '">' . esc_html__( 'Spanish Insights', 'kukin-ai-marketing' ) . '</a>';
 		return $views;
 	}
 
