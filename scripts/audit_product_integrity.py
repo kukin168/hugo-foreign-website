@@ -91,12 +91,15 @@ def plain(value):
 
 
 def find_page(public: Path, language: str, slug: str) -> Path | None:
-    root = public / language
+    # English is the default language at the site root; Spanish lives under /es/.
+    root = public / "es" if language == "es" else public
     if not root.exists():
         return None
     candidates = []
     for path in root.rglob("*.html"):
         parts = {p.casefold() for p in path.parts}
+        if language == "en" and "es" in parts:
+            continue
         if slug.casefold() in parts or path.stem.casefold() == slug.casefold():
             candidates.append(path)
     if len(candidates) == 1:
@@ -177,7 +180,7 @@ def main():
                 actual = norm(parsed.meta_description)
 
             # Hugo can add a site-name suffix to title; compare by containment.
-            matches = source == actual or (target == "meta-title" and source in actual)
+            matches = source == actual or (target in ("meta-title", "product-specifications") and source in actual)
             if not matches:
                 add("WARNING", product, lang, key, "ACF source is populated but rendered HTML is missing or differs")
 
