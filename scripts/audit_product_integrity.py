@@ -50,30 +50,45 @@ class ProductHTML(HTMLParser):
         self._title = False
         self._h1 = False
         self._capture = []
+        self._tag_stack = []
+        self._gallery_depth = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        classes = set((attrs.get("class") or "").split())
         if tag == "title":
             self._title = True
         if tag == "meta" and attrs.get("name", "").casefold() == "description":
             self.meta_description = attrs.get("content", "")
         if tag == "h1":
             self._h1 = True
-        if tag == "img":
+        if tag == "div" and "single-gallery" in classes and self._gallery_depth is None:
+            self._gallery_depth = len(self._tag_stack) + 1
+        if tag == "img" and self._gallery_depth is not None:
             self.images.append({"src": attrs.get("src", ""), "alt": attrs.get("alt", "")})
-        classes = set((attrs.get("class") or "").split())
         for cls in self.sections:
             if cls in classes:
                 self._capture.append(cls)
+        self._tag_stack.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        self.handle_endtag(tag)
 
     def handle_endtag(self, tag):
         if tag == "title":
             self._title = False
         if tag == "h1":
             self._h1 = False
-        if tag in ("p", "div", "section"):
-            if self._capture:
-                self._capture.pop()
+        if tag in ("p", "div", "section") and self._capture:
+            self._capture.pop()
+        # Close the matching element and any malformed/unclosed descendants.
+        for i in range(len(self._tag_stack) - 1, -1, -1):
+            if self._tag_stack[i] == tag:
+                del self._tag_stack[i:]
+                break
+        if self._gallery_depth is not None and len(self._tag_stack) < self._gallery_depth:
+            self._gallery_depth = None
 
     def handle_data(self, data):
         if self._title:
@@ -83,7 +98,6 @@ class ProductHTML(HTMLParser):
         for cls in self._capture:
             self.sections[cls].append(data)
 
-
 def plain(value):
     if isinstance(value, (dict, list)):
         return ""
@@ -91,22 +105,18 @@ def plain(value):
 
 
 def find_page(public: Path, language: str, slug: str) -> Path | None:
-    # English is the default language at the site root; Spanish lives under /es/.
+    # Product pages have a stable Hugo permalink: /products/<slug>/ (and /es/products/<slug>/).
     root = public / "es" if language == "es" else public
-    if not root.exists():
-        return None
-    candidates = []
-    for path in root.rglob("*.html"):
-        parts = {p.casefold() for p in path.parts}
-        if language == "en" and "es" in parts:
-            continue
-        if slug.casefold() in parts or path.stem.casefold() == slug.casefold():
-            candidates.append(path)
-    if len(candidates) == 1:
-        return candidates[0]
-    # Prefer a product URL whose path contains the exact slug as a directory.
-    exact = [p for p in candidates if p.parent.name.casefold() == slug.casefold()]
-    return exact[0] if len(exact) == 1 else None
+    exact = root / "products" / slug / "index.html"
+    if exact.is_file():
+        return exact
+    # Compatibility fallback for a non-default product permalink layout.
+    candidates = [
+        path for path in root.rglob("index.html")
+        if path.parent.name.casefold() == slug.casefold()
+        and (language != "en" or "es" not in {part.casefold() for part in path.parts})
+    ]
+    return candidates[0] if len(candidates) == 1 else None
 
 
 def main():
